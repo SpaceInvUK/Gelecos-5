@@ -1,0 +1,13 @@
+# Servidor de testes no Render (plano grátis). As salas e as vitórias ficam só na memória.
+services:
+  - type: web
+    name: gelecos-teste
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/saude
+    envVars:
+      - key: NODE_VERSION
+        value: "24"

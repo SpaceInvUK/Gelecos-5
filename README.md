@@ -25,6 +25,12 @@ turno mostra a reserva, que não é de ninguém, por isso fica sem acessórios.
 
 As vitórias são contadas pelo servidor e ligadas ao aparelho: limpar os dados do navegador ou trocar de aparelho recomeça do zero.
 
+## Testar de graça no Render
+
+Abra <https://render.com/deploy?repo=https://github.com/SpaceInvUK/gelecos-5>, entre com o GitHub e confirme. O `render.yaml`
+já traz a configuração. Sem uso por 15 minutos o servidor dorme: a próxima visita leva cerca de 1 minuto para abrir, e
+salas e vitórias recomeçam do zero.
+
 ## Publicar na Netlify
 
 > Só conecte este repositório à Netlify quando quiser publicar: depois de conectado, cada push na branch principal gasta créditos.
