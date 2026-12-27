@@ -1,31 +1,47 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { act, addPlayer, newRoom, viewFor } from "../lib/game.mjs";
-import { ITEMS, cleanLook } from "../public/gear.js";
+import { readPass, signPass } from "../lib/pass.mjs";
+import { ITEMS, cleanLook, nextPrize, pointsOf } from "../public/gear.js";
 import { candidates } from "../public/deduce.js";
 import { dotsOf } from "../public/jelly.js";
 
-const ctx = { isOnline: () => true, canSkip: false, wins: 0 };
+const ctx = { isOnline: () => true, canSkip: false, points: 0 };
 
-test("acessório só entra no corpo depois das vitórias, e os outros veem", () => {
-  ITEMS.push({ id: "teste", slot: "rosto", wins: 2, name: {}, art: () => "" });
-  try {
-    const look = { avatar: 3, wall: "nuvens", gear: { rosto: "teste", cabeca: "teste", x: "y" } };
-    assert.deepEqual(cleanLook(look, 1).gear, {});
-    assert.deepEqual(cleanLook(look, 2), { avatar: 3, wall: "nuvens", rookie: false, gear: { rosto: "teste" } });
-    const room = newRoom("TEST", 0);
-    const a = addPlayer(room, "a", "Ana", { look, wins: 2, pid: "segredo" }), b = addPlayer(room, "b", "Bia");
-    const seen = viewFor(room, b.id, ctx);
-    assert.deepEqual(seen.players[0].look, cleanLook(look, 2));
-    assert.ok(!JSON.stringify(seen).includes("segredo"));
-    act(room, a.id, "look", { look, wins: 99 }, ctx);
-    assert.deepEqual(a.look.gear, {}, "o cliente não inventa vitórias");
-  } finally { ITEMS.pop(); }
+test("prêmio só entra no corpo depois de ganho, um por lugar em cada cor, e os outros veem", () => {
+  const look = { avatar: 3, wall: "nuvens", gear: ["cartola", "laco", "skate", "nada", "__proto__"] };
+  assert.deepEqual(cleanLook(look, 2).gear, []);
+  assert.deepEqual(cleanLook(look, 6), { avatar: 3, wall: "nuvens", rookie: false, gear: ["laco", "cartola"] });
+  const room = newRoom("TEST", 0);
+  const a = addPlayer(room, "a", "Ana", { look, points: 6, pid: "segredo" }), b = addPlayer(room, "b", "Bia");
+  const seen = viewFor(room, b.id, ctx);
+  assert.deepEqual(seen.players[0].look, cleanLook(look, 6));
+  assert.ok(!JSON.stringify(seen).includes("segredo"));
+  act(room, a.id, "look", { look, points: 99 }, { ...ctx, points: 0 });
+  assert.deepEqual(a.look.gear, [], "o cliente não inventa gotas");
+});
+
+test("quem perde também avança, só que mais devagar, e o próximo prêmio é explicado", () => {
+  assert.equal(pointsOf({ wins: 0, games: 4 }), 4);
+  assert.equal(pointsOf({ wins: 4, games: 4 }), 12);
+  const next = nextPrize({ wins: 0, games: 2 });
+  assert.deepEqual([next.item.id, next.games, next.wins], ["laco", 1, 1]);
+  assert.equal(nextPrize({ wins: 0, games: 999 }), null);
+  assert.deepEqual(ITEMS.map((i) => i.at), ITEMS.map((i) => i.at).toSorted((x, y) => x - y));
+  assert.equal(new Set(ITEMS.map((i) => i.id)).size, ITEMS.length);
+  for (const item of ITEMS) for (const l of ["pt", "it", "en"]) assert.ok(item.name[l] && item.art(true) && item.art(false));
+});
+
+test("o passe só vale para a pessoa certa e sem alteração", () => {
+  const pass = signPass("p1", { wins: 2, games: 5, last: "x" });
+  assert.deepEqual(readPass("p1", pass), { wins: 2, games: 5, last: "x" });
+  const forged = `${Buffer.from('[99,99,"x"]').toString("base64url")}.${pass.split(".")[1]}`;
+  for (const [pid, p] of [["p2", pass], ["p1", forged], ["p1", "lixo"], ["p1", null], ["p1", "a.b.c"]]) assert.equal(readPass(pid, p), null);
 });
 
 test("personalização inválida cai no padrão", () => {
-  for (const bad of [null, 5, "x", { avatar: 9, wall: "<b>", gear: { rosto: "__proto__" }, rookie: "sim" }]) {
-    assert.deepEqual(cleanLook(bad), { avatar: 0, wall: "liso", rookie: false, gear: {} });
+  for (const bad of [null, 5, "x", { avatar: 9, wall: "<b>", gear: { rosto: "x" }, rookie: "sim" }]) {
+    assert.deepEqual(cleanLook(bad), { avatar: 0, wall: "liso", rookie: false, gear: [] });
   }
 });
 

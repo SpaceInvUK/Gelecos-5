@@ -10,26 +10,31 @@ Português, italiano e inglês. Cada aparelho segue o próprio idioma, mesmo com
 
 ## O que tem
 
-- **Perfil**: nome, avatar entre os 5 gelecos e papel de parede da própria área, visíveis para todos na sala.
-- **Tela do turno**: os gelecos em 3D (sem biblioteca, cerca de 5 KB comprimidos). Sem WebGL, usa a versão 2D; com
-  "reduzir movimento" ligado no aparelho, quase não há animação.
+- **Perfil antes da sala**: nome, avatar, acessórios e fundo do perfil. O fundo também decora a área da pessoa na partida.
+- **Salas privadas e públicas**: a privada só abre com código ou QR code. A pública aparece na lista do site inteiro,
+  que mostra apenas quantas pessoas há (2/4), sem nomes. Quem fica 90 segundos desconectado antes da partida libera o lugar.
+- **Sua vez**: o meio da mesa acende, o celular vibra uma vez (o iPhone não oferece isso a sites) e a multidão invade a
+  tela, com exatamente um boneco para cada geleco que ainda resta. Sem WebGL, usa a versão 2D; com "reduzir movimento"
+  ligado no aparelho, quase não há animação.
+- **Prancheta**: seus 5 gelecos do menor para o maior (toque para anotar um palpite), um nicho para cada dica e os 60 números.
+- **Sons** feitos na hora pelo navegador, sem arquivos de áudio, com botão para desligar em todas as telas.
 - **Modo Rookie**: o computador sombreia na prancheta o que já dá para eliminar, e os outros veem o selo.
 - **Tutorial** de 4 passos, com "não mostrar de novo". Reabre pelo menu.
-- **Já sei** fica discreto no canto de cima, porque só se usa uma vez.
 
-## Criar acessórios
+## Prêmios
 
-O sistema já conta vitórias, libera, equipa e mostra aos outros. O catálogo está vazio: basta acrescentar itens à lista
-`ITEMS` em `public/gear.js` (o formato está explicado lá). Eles aparecem nas peças, no avatar e no perfil; a tela 3D do
-turno mostra a reserva, que não é de ninguém, por isso fica sem acessórios.
+Partida até o fim vale 1 gota de geleca; vitória vale 3. São 20 acessórios, 4 para cada cor, liberados de 1 a 90 gotas.
+Quem sai no meio não ganha. Regras e catálogo ficam em `public/gear.js`: para criar um acessório, acrescente um item à
+lista `ITEMS` (o formato está explicado lá).
 
-As vitórias são contadas pelo servidor e ligadas ao aparelho: limpar os dados do navegador ou trocar de aparelho recomeça do zero.
+O servidor conta as gotas e entrega ao aparelho um passe assinado, por isso o progresso continua mesmo quando o servidor
+reinicia. Limpar os dados do navegador ou trocar de aparelho recomeça do zero. Trocar a variável `PASS_SECRET` anula os passes.
 
 ## Testar de graça no Render
 
 Abra <https://render.com/deploy?repo=https://github.com/SpaceInvUK/gelecos-5>, entre com o GitHub e confirme. O `render.yaml`
-já traz a configuração. Sem uso por 15 minutos o servidor dorme: a próxima visita leva cerca de 1 minuto para abrir, e
-salas e vitórias recomeçam do zero.
+já traz a configuração. Sem uso por 15 minutos o servidor dorme: a próxima visita leva cerca de 1 minuto para abrir, e as
+salas abertas somem. Os prêmios continuam no aparelho de cada um. Cada push na `main` publica de novo.
 
 ## Publicar na Netlify
 
@@ -53,18 +58,21 @@ O Netlify Server está em Acesso Antecipado, com lançamento geral marcado para 
 | Parte | Arquivo |
 |---|---|
 | Regras (módulo puro) | `lib/game.mjs` |
-| Salas, reconexão e gravação | `lib/rooms.mjs`, `lib/stores.mjs` |
+| Salas, lista pública, reconexão e gravação | `lib/rooms.mjs`, `lib/stores.mjs` |
+| Passe assinado dos prêmios | `lib/pass.mjs` |
+| Servidor do Render e de desenvolvimento | `dev.mjs` |
 | Entrada do servidor na Netlify | `netlify/server/index.mjs` |
 | Tela | `public/app.js`, `public/style.css` |
 | Traduções | `public/i18n.js` |
 | Bonequinhos na mesa e em 3D | `public/jelly.js`, `public/gel3d.js` |
-| Tela do turno | `public/turn.js` |
+| Tela do turno e física da multidão | `public/turn.js`, `public/crowd.js` |
+| Sons | `public/sound.js` |
 | Papéis de parede e acessórios | `public/gear.js` |
 | Deduções do modo Rookie | `public/deduce.js` |
 | Imagens geradas do modelo 3D | `tools/gerar-imagens.mjs` |
 
 - O servidor decide tudo e só manda a cada pessoa o que ela pode ver: os próprios números nunca chegam ao aparelho.
-- Cada jogada é gravada no Netlify Blobs antes de aparecer. Quem cai volta ao mesmo lugar abrindo o link no mesmo aparelho.
+- Na Netlify, cada jogada é gravada no Netlify Blobs antes de aparecer. Quem cai volta ao mesmo lugar abrindo o link no mesmo aparelho.
 - Salas são apagadas depois de 24 horas sem uso, quando alguém cria uma nova.
 - A prancheta fica só no aparelho de cada um.
 

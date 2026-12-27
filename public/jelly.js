@@ -1,5 +1,5 @@
 // Os gelecos na mesa: corpo pré-renderizado em 3D (img/) e rosto, número e acessórios em SVG animado.
-import { SLOTS, itemById } from "./gear.js";
+import { ITEMS, SLOTS } from "./gear.js";
 import { T } from "./i18n.js";
 
 export const colorOf = (n) => (n - 1) % 5;
@@ -28,14 +28,19 @@ const dots = (n) => {
   const count = dotsOf(n);
   return Array.from({ length: count }, (_, i) => `<circle class="dot" cx="${50 + (i - (count - 1) / 2) * 17}" cy="93" r="5.8"/>`).join("");
 };
-const wear = (gear, c, back) => SLOTS.map((slot) => itemById(gear?.[slot])?.art(c, back) ?? "").join("");
+const SMALL = 'transform="translate(50 36) scale(.56) translate(-50 -54)"'; // rosto espiando por cima do número
+const wear = (gear, c, back) => (gear?.length ? SLOTS.map((slot) => {
+  const item = ITEMS.find((k) => k.c === c && k.slot === slot && gear.includes(k.id));
+  if (!item) return "";
+  return back && slot === "rosto" ? `<g ${SMALL}>${item.art(true)}</g>` : item.art(back);
+}).join("") : "");
 
-/** c = cor; n = número nas costas (sem n, o geleco está de frente, escondendo o número). */
+/** gear = lista de acessórios da pessoa; cada cor veste só os seus. c = cor; n = número nas costas (sem n, o geleco está de frente, escondendo o número). */
 export function jelly(c, n, { cls = "", label, gear } = {}) {
   const seed = ((n ?? c * 13 + 7) * 37) % 60;
   const name = label ?? (n ? T.jellyBack(T.colors[c], n, T.dots(dotsOf(n))) : T.jellyFront(T.colors[c]));
   const inside = n
-    ? `<g transform="translate(50 36) scale(.56) translate(-50 -54)">${EYES[c]}</g><text class="num" x="50" y="82">${n}</text>${dots(n)}`
+    ? `<g ${SMALL}>${EYES[c]}</g><text class="num" x="50" y="82">${n}</text>${dots(n)}`
     : `${EYES[c]}<ellipse class="cheek" cx="25" cy="72" rx="5.4" ry="3.6"/><ellipse class="cheek" cx="75" cy="72" rx="5.4" ry="3.6"/>${MOUTHS[c]}`;
   return `<svg class="jelly ${cls}" style="--d:-${(seed / 10).toFixed(1)}s" viewBox="0 0 100 114" role="img" aria-label="${name}">
 <ellipse class="shadow" cx="50" cy="104" rx="37" ry="6"/><g class="hop"><g class="bod"><image href="img/geleco${c}.webp" width="100" height="114"/>${inside}${wear(gear, c, Boolean(n))}</g></g></svg>`;

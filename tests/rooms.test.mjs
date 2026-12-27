@@ -126,10 +126,43 @@ test("a vitória vai para o perfil do vencedor, uma vez só, e volta ao entrar e
   await a.act("start");
   const nums = (await b.state((s) => s.phase === "play")).players[0].tiles.map((t) => t.n);
   await a.act("declare", { nums });
-  assert.deepEqual(await a.until((m) => m.t === "me"), { t: "me", wins: 1, games: 1 });
-  assert.deepEqual(await b.until((m) => m.t === "me"), { t: "me", wins: 0, games: 1 });
+  const mine = await a.until((m) => m.t === "me");
+  assert.deepEqual([mine.wins, mine.games], [1, 1]);
+  assert.equal((await b.until((m) => m.t === "me")).games, 1);
   assert.ok(![...store.profiles.map.keys()].some((k) => k.includes(key("a"))), "a chave secreta não é guardada");
   const again = new Client(url, "outra");
   await again.send({ t: "create", name: "Ana", profile: key("a") });
   assert.equal((await again.until((m) => m.t === "hello")).wins, 1);
+
+  // Servidor que perdeu a memória: o passe guardado no aparelho devolve o progresso, e só para o dono.
+  const blank = await boot();
+  const back = new Client(blank.url, "volta"), thief = new Client(blank.url, "ladrao");
+  await back.send({ t: "create", name: "Ana", profile: key("a"), pass: mine.pass });
+  assert.equal((await back.until((m) => m.t === "hello")).wins, 1);
+  await thief.send({ t: "create", name: "X", profile: key("x"), pass: mine.pass });
+  assert.equal((await thief.until((m) => m.t === "hello")).wins, 0);
+});
+
+test("a lista mostra só salas públicas esperando gente, sem nomes", async () => {
+  const { url } = await boot(memoryStore(), { ghostAfter: 250 });
+  const list = async () => (await fetch(url.replace("ws:", "http:").replace("/ws", "/api/salas"))).json();
+  await pair(url); // privada
+  assert.deepEqual(await list(), []);
+  const a = new Client(url, "ana2"), b = new Client(url, "bia2");
+  await a.send({ t: "create", name: "Ana", open: true });
+  const { code } = await a.until((m) => m.t === "hello");
+  assert.deepEqual(await list(), [{ code, n: 1 }]);
+  await b.send({ t: "join", code, name: "Bia" });
+  await a.state((s) => s.players.length === 2 && s.open);
+  assert.deepEqual(await list(), [{ code, n: 2 }]);
+  // Quem some da sala de espera perde o lugar; se era quem criou, outra pessoa assume.
+  a.ws.close();
+  const left = await b.state((s) => s.players.length === 1);
+  assert.equal(left.hostId, left.me);
+  const c = new Client(url, "cid2");
+  await c.send({ t: "join", code, name: "Cid" });
+  await b.state((s) => s.players.length === 2);
+  await b.act("start");
+  await b.state((s) => s.phase === "play");
+  assert.deepEqual(await list(), [], "partida em andamento não aparece");
 });

@@ -1,0 +1,138 @@
+// A multidão: cada geleco é uma gosma com molas. Estica ao pular, amassa ao pousar e continua tremendo.
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+export class Crowd {
+  constructor() { this.list = []; this.onhop = null; }
+
+  /** Deixa na tela exatamente `supply[c]` gelecos de cada cor, mantendo os que já estavam. */
+  fill(supply, area) {
+    const had = this.list.length;
+    supply.forEach((q, c) => {
+      const same = this.list.filter((g) => g.c === c);
+      for (const g of same.slice(q)) this.list.splice(this.list.indexOf(g), 1);
+      for (let k = same.length; k < q; k++) this.list.push(this.#born(c));
+    });
+    this.resize(area);
+    if (!had) this.list.sort(() => Math.random() - 0.5).forEach((g, i) => this.#place(g, i));
+    else for (const g of this.list) if (g.x === null) this.#place(g, this.list.indexOf(g));
+  }
+  #born(c) {
+    return { c, x: null, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 0, sv: 0, l: 0, lv: 0, goo: 0.02, sag: 0, turn: rand(-0.4, 0.4), spin: 0,
+      state: "rest", wait: rand(0.1, 1.6), seed: rand(0, 99), size: rand(0.92, 1.08), rush: 0, pop: 0 };
+  }
+  // Espalhados em grade torta: ninguém nasce escondido atrás de outro.
+  #place(g, i) {
+    const { x, y, w, h } = this.area, n = this.list.length, cols = Math.max(3, Math.round(Math.sqrt((n * w) / h) * 1.05)), rows = Math.ceil(n / cols), r = Math.floor(i / cols);
+    const inRow = r === rows - 1 ? n - r * cols : cols;
+    g.x = x + ((i % cols) + 0.5 + rand(-0.22, 0.22)) * (w / inRow);
+    g.y = y + (r + 0.62 + rand(-0.2, 0.2)) * (h / rows);
+    this.#hold(g);
+  }
+  resize(area) {
+    const old = this.area;
+    this.area = area;
+    this.w = clamp(Math.sqrt((area.w * area.h) / Math.max(12, this.list.length)) * 0.93, 38, 150);
+    if (old) for (const g of this.list) if (g.x !== null) {
+      g.x = area.x + ((g.x - old.x) / old.w) * area.w;
+      g.y = area.y + ((g.y - old.y) / old.h) * area.h;
+      this.#hold(g);
+    }
+  }
+  #hold(g) {
+    const { x, y, w, h } = this.area, half = this.w * 0.42;
+    g.x = clamp(g.x, x + half, x + w - half);
+    g.y = clamp(g.y, y + this.w * 0.9, y + h);
+  }
+  width(g) { return this.w * g.size * (0.86 + 0.26 * ((g.y - this.area.y) / this.area.h)); }
+
+  /** Quem está mais na frente debaixo do dedo. */
+  hit(px, py) {
+    let best = null;
+    for (const g of this.list) {
+      const w = this.width(g), dx = Math.abs(px - g.x), dy = g.y - g.z - py;
+      if (dx < w * 0.44 && dy > -w * 0.12 && dy < w * 1.02 && (!best || g.y > best.y)) best = g;
+    }
+    return best;
+  }
+
+  poke(g, force = 1) { g.sv -= 5 * force; g.goo = Math.min(0.16, g.goo + 0.1 * force); g.lv += rand(-9, 9) * force; }
+  /** Todo mundo pula de uma vez, abrindo espaço em volta de um ponto. */
+  cheer(px, py, radius) {
+    for (const g of this.list) {
+      const a = Math.atan2(g.y - py, g.x - px) || rand(0, 6), d = Math.hypot(g.x - px, g.y - py);
+      this.#jump(g, px + Math.cos(a) * Math.max(d, radius), py + Math.sin(a) * Math.max(d, radius), rand(0.8, 1.3));
+      g.wait = rand(0, 0.25);
+    }
+  }
+
+  #jump(g, x, y, power) {
+    const { area } = this, half = this.w * 0.42;
+    g.tx = clamp(x, area.x + half, area.x + area.w - half);
+    g.ty = clamp(y, area.y + this.w * 0.9, area.y + area.h);
+    g.power = power;
+    g.state = "crouch";
+    g.wait = rand(0.1, 0.17);
+    g.sv -= 4.5;
+  }
+
+  step(dt, now) {
+    const w = this.w, gravity = w * 17;
+    this.list.forEach((g) => {
+      g.wait -= dt;
+      if (g.state === "rest" && g.wait <= 0) {
+        const far = Math.random() < 0.2 ? 2.6 : 1.15, a = rand(0, Math.PI * 2);
+        this.#jump(g, g.x + Math.cos(a) * w * far * rand(0.4, 1), g.y + Math.sin(a) * w * far * rand(0.25, 0.7), Math.random() < 0.16 ? rand(1.25, 1.6) : rand(0.65, 1));
+        if (Math.random() < 0.07) g.spin = Math.random() < 0.5 ? 1 : -1; // pirueta
+      } else if (g.state === "crouch" && g.wait <= 0) {
+        g.vz = Math.sqrt(2 * gravity * w * 0.42 * g.power);
+        const air = (2 * g.vz) / gravity;
+        g.vx = (g.tx - g.x) / air; g.vy = (g.ty - g.y) / air; g.air = air; g.flown = 0;
+        g.sv += 7 * g.power;
+        g.state = "air";
+        this.onhop?.(g, "hop");
+      } else if (g.state === "air") {
+        g.x += g.vx * dt; g.y += g.vy * dt; g.z += g.vz * dt; g.vz -= gravity * dt; g.flown += dt;
+        if (g.z <= 0 && g.vz < 0) {
+          const hard = Math.min(1.5, -g.vz / (w * 3.6));
+          Object.assign(g, { z: 0, vz: 0, state: "rest", spin: 0, sag: 0.24 * hard, wait: Math.random() < 0.5 ? rand(0.05, 0.3) : rand(0.5, 2.4) });
+          g.sv -= 6.4 * hard; g.lv += (g.vx / w) * 7; g.goo = Math.min(0.15, g.goo + 0.085 * hard);
+          g.vx = g.vy = 0;
+          this.#hold(g);
+          this.onhop?.(g, "land");
+        }
+      }
+      // Molas pouco amortecidas: a gosma demora a sossegar.
+      const stretch = g.state === "air" ? 0.16 * Math.min(1, Math.abs(g.vz) / (w * 3.5)) : g.state === "crouch" ? -0.2 : 0;
+      g.sv += (-210 * (g.s - stretch) - 6.5 * g.sv) * dt; g.s = clamp(g.s + g.sv * dt, -0.42, 0.45);
+      const back = g.state === "air" ? clamp((-g.vx / w) * 0.45, -1.6, 1.6) : 0;
+      g.lv += (-120 * (g.l - back) - 4.2 * g.lv) * dt; g.l = clamp(g.l + g.lv * dt, -2.4, 2.4);
+      g.goo += (0.016 - g.goo) * Math.min(1, 2.1 * dt);
+      g.sag += -g.sag * Math.min(1, 5 * dt);
+      const face = g.state === "air" ? clamp((g.vx / w) * 0.5, -0.9, 0.9) : Math.sin(now * 0.6 + g.seed) * 0.4;
+      g.turn += (face - g.turn) * Math.min(1, 6 * dt);
+      if (g.pop < 1) g.pop = Math.min(1, g.pop + dt * 1.7);
+    });
+    // Empurra quem ficou grudado, para dar para escolher qualquer um.
+    for (let i = 0; i < this.list.length; i++) for (let j = i + 1; j < this.list.length; j++) {
+      const a = this.list[i], b = this.list[j], dx = b.x - a.x, dy = (b.y - a.y) * 1.5, d = Math.hypot(dx, dy) || 1, near = w * 0.72;
+      if (d >= near || a.state === "air" || b.state === "air") continue;
+      const push = ((near - d) / d) * 0.9 * dt;
+      a.x -= dx * push; b.x += dx * push; a.y -= dy * push * 0.7; b.y += dy * push * 0.7;
+      this.#hold(a); this.#hold(b);
+    }
+  }
+
+  /** Forma do corpo neste instante; vale para o 3D e para o desenho 2D. */
+  pose(g, now, look) {
+    const w = this.width(g), t = now + g.seed, grow = g.pop < 1 ? 1 - Math.cos(g.pop * 7.5) * Math.exp(-g.pop * 5) : 1, W = w * Math.max(0.01, grow);
+    const tall = Math.max(0.6, 1 + g.s + Math.sin(t * 3.1) * 0.022), dx = look ? clamp((look.x - g.x) / 90, -1, 1) : Math.sin(t * 0.9), dy = look ? clamp((g.y - w * 0.5 - look.y) / 90, -1, 1) : Math.sin(t * 0.55) * 0.6;
+    return {
+      c: g.c, x: g.x - W / 2, y: g.y - g.z - W * 1.04, w: W, ground: g.y,
+      tall, wide: Math.min(1.42, 1 / Math.sqrt(tall)), lean: g.l + Math.sin(t * 2.3) * 0.16, phase: t * 2,
+      turn: g.turn + (g.spin && g.state === "air" ? g.spin * Math.min(1, g.flown / g.air) * Math.PI * 2 : 0),
+      goo: [g.goo, t * 9, g.sag, 0.008], // o último é o "motorzinho", sempre ligado
+      blink: (t * 0.29) % 1 > 0.965 ? 0.1 : 1, look: [dx * 2.4, dy * 1.8],
+    };
+  }
+}

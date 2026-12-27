@@ -1,4 +1,4 @@
-# Servidor de testes no Render (plano grátis). As salas e as vitórias ficam só na memória.
+# Servidor de testes no Render (plano grátis). As salas ficam só na memória.
 services:
   - type: web
     name: gelecos-teste
@@ -11,3 +11,5 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "24"
+      - key: PASS_SECRET
+        generateValue: true

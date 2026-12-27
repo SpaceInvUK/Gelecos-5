@@ -15,9 +15,10 @@ const frontAt = (x, y) => DEPTH * Math.sqrt(Math.max(0, radiusAt(y) ** 2 - x * x
 
 // kind: 0 fixo, 1 olho (pisca), 2 pupila (pisca e olha em volta), 3 corpo (recebe o número nas costas)
 class Mesh {
-  constructor() { this.v = []; this.i = []; this.n = 0; }
+  constructor(q = 1) { this.q = q; this.v = []; this.i = []; this.n = 0; }
   /** Superfície fechada em anéis: point(anel, segmento) devolve [x, y, z]. */
   rings(rows, cols, point, color, { kind = 0, gloss = 0, eyeY = 0 } = {}) {
+    if (this.q < 1 && !color.exact) { rows = Math.max(6, Math.round(rows * this.q)); cols = Math.max(7, Math.round(cols * this.q)); }
     const p = [];
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) p.push(point(r / (rows - 1), (c / cols) * Math.PI * 2));
     const nor = p.map(() => [0, 0, 0]), at = (r, c) => r * cols + (c % cols), tris = [];
@@ -62,7 +63,9 @@ class Mesh {
       return [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
     });
     const rows = last + 7;
-    this.rings(rows, 10, (t, s) => {
+    color = [...color];
+    color.exact = true; // cada anel é um ponto do traço
+    this.rings(rows, this.q < 1 ? 6 : 10, (t, s) => {
       const k = Math.round(t * (rows - 1)), i = Math.min(last, Math.max(0, k - 3)), cap = k < 3 ? (3 - k) / 3 : k > last + 3 ? (k - last - 3) / 3 : 0;
       const [dx, dy] = dir[i], q = points[i], w = r * Math.sqrt(1 - cap * cap), out = cap * r * (k < 3 ? -1 : 1);
       return [q[0] + dx * out + dy * Math.sin(s) * w, q[1] + dy * out - dx * Math.sin(s) * w, q[2] + Math.cos(s) * w];
@@ -70,8 +73,8 @@ class Mesh {
   }
 }
 
-function build(c, face) {
-  const m = new Mesh(), [top, low] = SKIN[c];
+function build(c, face, q = 1) {
+  const m = new Mesh(q), [top, low] = SKIN[c];
   const skin = ([, y]) => mix(low, top, Math.min(1, Math.max(0, y / 70)));
   m.rings(34, 44, (t, s) => {
     const wave = Math.sin(s * 7);
@@ -124,19 +127,24 @@ function build(c, face) {
   return m;
 }
 
-const VS = `attribute vec3 p,n,col;attribute vec3 k;uniform vec4 box;uniform vec2 rot;uniform vec4 body;uniform vec3 eyes;varying vec3 N,C,P;varying vec2 K;
+const VS = `attribute vec3 p,n,col;attribute vec3 k;uniform vec4 box;uniform vec2 rot;uniform vec4 body;uniform vec3 eyes;uniform vec4 goo;uniform vec2 layer;varying vec3 N,C,P;varying vec2 K;
 void main(){vec3 q=p;
 if(k.x>.5&&k.x<2.5){q.y=k.z+(q.y-k.z)*eyes.x;if(k.x>1.5)q.xy+=eyes.yz;}
 P=q;float h=q.y/82.;
+float ang=atan(p.x,p.z+.001);
+q.xz*=1.+goo.x*sin(h*6.5-goo.y)*(1.-.35*h)+goo.x*.45*sin(ang*3.+goo.y*.8)*h+goo.z*(1.-h)*(1.-h);
+q.xz*=1.+goo.w*sin(ang*4.+goo.y*5.3)*(.4+h);
 q.xz*=body.y;q.y*=body.x;
+q.x+=goo.x*20.*sin(h*3.6-goo.y*.9)*h;
 q.x+=body.z*h*h*14.+sin(h*4.+body.w)*1.1*h;
 q.x*=1.+.012*sin(body.w*1.7-h*5.);
 vec3 r=vec3(q.x*rot.x+q.z*rot.y,q.y,-q.x*rot.y+q.z*rot.x);
 N=vec3(n.x*rot.x+n.z*rot.y,n.y,-n.x*rot.y+n.z*rot.x);C=col;K=k.xy;
 float w=1.-r.z/620.;
-gl_Position=vec4(box.x+r.x*box.z/w,box.y+(r.y-41.)*box.w/w+41.*box.w,-r.z/200.,1.);}`;
+gl_Position=vec4(box.x+r.x*box.z/w,box.y+(r.y-41.)*box.w/w+41.*box.w,layer.x-r.z*layer.y,1.);}`;
 const FS = `precision mediump float;varying vec3 N,C,P;varying vec2 K;uniform sampler2D num;uniform vec2 fade;
-void main(){vec3 n=normalize(N),l=normalize(vec3(-.45,.75,.62)),v=vec3(0.,0.,1.);
+void main(){if(fade.y<0.){if(K.x<2.5)discard;gl_FragColor=vec4(.03,.015,.07,1.)*fade.x;return;}
+vec3 n=normalize(N),l=normalize(vec3(-.45,.75,.62)),v=vec3(0.,0.,1.);
 float d=dot(n,l),f=1.-max(n.z,0.);vec3 h=normalize(l+v);float s=max(dot(n,h),0.);vec3 c;
 if(K.y>.5){c=C*(.8+.25*d)+pow(s,70.)*.9;}
 else{c=C*(.66+.42*(.5+.5*d));
@@ -172,14 +180,15 @@ export function createStage(canvas, { face = true, keep = false } = {}) {
   gl.linkProgram(prog);
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.warn("3D indisponível:", gl.getProgramInfoLog(prog)); return null; }
   gl.useProgram(prog);
-  const U = Object.fromEntries(["box", "rot", "body", "eyes", "fade"].map((n) => [n, gl.getUniformLocation(prog, n)]));
+  const U = Object.fromEntries(["box", "rot", "body", "eyes", "fade", "goo", "layer"].map((n) => [n, gl.getUniformLocation(prog, n)]));
   const A = [["p", 3, 0], ["n", 3, 12], ["col", 3, 24], ["k", 3, 36]].map(([n, size, off]) => [gl.getAttribLocation(prog, n), size, off]);
-  const models = SKIN.map((_, c) => {
-    const m = build(c, face), vb = gl.createBuffer(), ib = gl.createBuffer();
+  const pack = (q) => SKIN.map((_, c) => {
+    const m = build(c, face, q), vb = gl.createBuffer(), ib = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(m.v), gl.STATIC_DRAW);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(m.i), gl.STATIC_DRAW);
     return { vb, ib, count: m.i.length };
   });
+  const models = [pack(1), pack(0.5)]; // de perto e na multidão
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
   for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
@@ -187,29 +196,46 @@ export function createStage(canvas, { face = true, keep = false } = {}) {
 
   return {
     get lost() { return gl.isContextLost(); },
-    triangles: models.reduce((s, m) => s + m.count / 3, 0),
+    triangles: models.map((set) => set.reduce((s, m) => s + m.count / 3, 0)),
+    maxDpr: 2,
     setNumber(n, dots) {
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, label(n, dots));
     },
     resize() {
-      const dpr = Math.min(devicePixelRatio || 1, 2), w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
+      const dpr = Math.min(devicePixelRatio || 1, this.maxDpr), w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
       gl.viewport(0, 0, w, h);
     },
     clear() { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); },
+    /** Sombra no chão: a silhueta do corpo, achatada. */
+    shadow(c, x, y, w, alpha) {
+      const W = canvas.clientWidth, HH = canvas.clientHeight, s = w / 100, m = models[1][c];
+      gl.enable(gl.CULL_FACE);
+      gl.uniform4f(U.box, (x / W) * 2 - 1, 1 - ((y + 5 * s) / HH) * 2, (2 * s) / W, (0.2 * s) / HH);
+      gl.uniform2f(U.rot, 1, 0); gl.uniform4f(U.body, 1, 1, 0, 0); gl.uniform3f(U.eyes, 1, 0, 0);
+      gl.uniform4f(U.goo, 0, 0, 0, 0); gl.uniform2f(U.layer, 0.985, 0.00001); gl.uniform2f(U.fade, alpha, -1);
+      this.mesh(m);
+      gl.disable(gl.CULL_FACE);
+    },
+    mesh(m) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib);
+      for (const [loc, size, off] of A) if (loc >= 0) { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 48, off); }
+      gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_SHORT, 0);
+    },
     /** Desenha um geleco na caixa CSS (x, y, w), que equivale à caixa 100 x 114 do SVG. */
-    draw({ c, x, y, w, turn = 0, tall = 1, wide = 1, lean = 0, phase = 0, blink = 1, look = [0, 0], alpha = 1, number = 0 }) {
-      const W = canvas.clientWidth, HH = canvas.clientHeight, s = w / 100, m = models[c];
-      gl.clear(gl.DEPTH_BUFFER_BIT);
+    draw({ c, x, y, w, turn = 0, tall = 1, wide = 1, lean = 0, phase = 0, blink = 1, look = [0, 0], alpha = 1, number = 0, goo = [0, 0, 0, 0], small = false, layer = null }) {
+      const W = canvas.clientWidth, HH = canvas.clientHeight, s = w / 100, m = models[small ? 1 : 0][c];
+      // Na multidão cada um tem a sua fatia de profundidade; sozinho, limpa a anterior.
+      if (!layer) gl.clear(gl.DEPTH_BUFFER_BIT);
+      gl.uniform2f(U.layer, layer ? 0.98 - (layer[0] + 0.5) * (1.96 / layer[1]) : 0, layer ? 0.0045 / layer[1] * 2 : 0.005);
+      gl.uniform4f(U.goo, ...goo);
       gl.uniform4f(U.box, ((x + 50 * s) / W) * 2 - 1, 1 - ((y + 104 * s) / HH) * 2, (2 * s) / W, (2 * s) / HH);
       gl.uniform2f(U.rot, Math.cos(turn), Math.sin(turn));
       gl.uniform4f(U.body, tall, wide, lean, phase);
       gl.uniform3f(U.eyes, blink, look[0], look[1]);
       gl.uniform2f(U.fade, alpha, number);
-      gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib);
-      for (const [loc, size, off] of A) if (loc >= 0) { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 48, off); }
-      gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_SHORT, 0);
+      this.mesh(m);
     },
   };
 }
