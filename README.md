@@ -1,4 +1,4 @@
-# Gelecos
+# Gelecos Top Secret
 
 Jogo de dedução online para 2 a 4 pessoas. Cada um tem 5 bonequinhos de gelatina com números nas costas:
 todo mundo vê os seus, menos você. Roda no navegador do celular ou do computador, sem instalar nada.
@@ -16,10 +16,13 @@ Português, italiano e inglês. Cada aparelho segue o próprio idioma, mesmo com
 - **Sua vez**: o meio da mesa acende, o celular vibra uma vez (o iPhone não oferece isso a sites) e a multidão invade a
   tela, com exatamente um boneco para cada geleco que ainda resta. Sem WebGL, usa a versão 2D; com "reduzir movimento"
   ligado no aparelho, quase não há animação.
-- **Prancheta**: seus 5 gelecos do menor para o maior (toque para anotar um palpite), um nicho para cada dica e os 60 números.
+- **Board** em um quadro só: seus 5 gelecos do menor para o maior e, entre eles, os que já contaram onde encaixam. O palpite
+  fica na tábua, sob os pés de cada um; embaixo, as respostas sobre pontinhos (= ou ≠). Depois, os 60 números.
+- **Bots** completam a mesa para 2, 3 ou 4, até para quem joga sozinho, e cedem o lugar quando chega alguém.
+- **Fim de partida** com medalhas, tempo, rodadas, peças reais, chutes e números de cada pessoa.
 - **Sons** feitos na hora pelo navegador, sem arquivos de áudio, com botão para desligar em todas as telas.
 - **Modo Rookie**: o computador sombreia na prancheta o que já dá para eliminar, e os outros veem o selo.
-- **Tutorial** de 4 passos, com "não mostrar de novo". Reabre pelo menu.
+- **Tutorial** de 4 passos logo antes da partida, com "não mostrar de novo". Reabre pelo menu.
 
 ## Prêmios
 
@@ -29,6 +32,24 @@ lista `ITEMS` (o formato está explicado lá).
 
 O servidor conta as gotas e entrega ao aparelho um passe assinado, por isso o progresso continua mesmo quando o servidor
 reinicia. Limpar os dados do navegador ou trocar de aparelho recomeça do zero. Trocar a variável `PASS_SECRET` anula os passes.
+
+## Desempenho
+
+- Os gelecos 3D são fotografados de 24 ângulos uma única vez (`bake` em `public/gel3d.js`). A multidão usa essas fotos em
+  malhas que se deformam, e sai inteira em um desenho por quadro. Só o escolhido, em tela cheia, é 3D completo.
+- Na mesa, o desenho de cada geleco é parado; só as caixas em volta se movem, e a placa de vídeo cuida disso.
+- O que está fora da tela, ou atrás da multidão, fica pausado.
+- A qualidade se ajusta sozinha: se os quadros atrasam, a resolução cai, os enfeites param e, por fim, limita a 30 por segundo.
+
+## Bots e dados de jogo
+
+Os bots (`lib/bots.mjs`) só usam o que uma pessoa veria naquele lugar. Deixam passar números, esquecem dicas e às vezes
+declaram em dúvida. `MISS`, `DEAF` e `SLIP` regulam a distração.
+
+Cada partida terminada vira uma linha curta (`lib/diary.mjs`): rodadas, duração, tipo de dica, riscos, declarações e tempo por
+turno. Não há nome, sala nem aparelho. As médias ficam abertas em `/api/dados`, e os bots se ajustam a elas a partir de 8
+pessoas registradas. A memória do servidor some quando ele dorme; por isso cada aparelho guarda as últimas 16 linhas,
+assinadas, e as devolve na visita seguinte.
 
 ## Testar de graça no Render
 
@@ -59,7 +80,8 @@ O Netlify Server está em Acesso Antecipado, com lançamento geral marcado para 
 |---|---|
 | Regras (módulo puro) | `lib/game.mjs` |
 | Salas, lista pública, reconexão e gravação | `lib/rooms.mjs`, `lib/stores.mjs` |
-| Passe assinado dos prêmios | `lib/pass.mjs` |
+| Passe dos prêmios e linhas do diário, assinados | `lib/pass.mjs` |
+| Bots e diário de partidas | `lib/bots.mjs`, `lib/diary.mjs` |
 | Servidor do Render e de desenvolvimento | `dev.mjs` |
 | Entrada do servidor na Netlify | `netlify/server/index.mjs` |
 | Tela | `public/app.js`, `public/style.css` |
@@ -67,6 +89,7 @@ O Netlify Server está em Acesso Antecipado, com lançamento geral marcado para 
 | Bonequinhos na mesa e em 3D | `public/jelly.js`, `public/gel3d.js` |
 | Tela do turno e física da multidão | `public/turn.js`, `public/crowd.js` |
 | Sons | `public/sound.js` |
+| Medalhas e estatísticas | `public/stats.js` |
 | Papéis de parede e acessórios | `public/gear.js` |
 | Deduções do modo Rookie | `public/deduce.js` |
 | Imagens geradas do modelo 3D | `tools/gerar-imagens.mjs` |

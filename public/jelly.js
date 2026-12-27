@@ -24,9 +24,9 @@ const MOUTHS = [
   `<ellipse class="mouth fill" cx="50" cy="76" rx="10.5" ry="6"/><ellipse cx="50" cy="80" rx="6.5" ry="2.8" fill="#ff6b80"/>`,
 ];
 
-const dots = (n) => {
+const dots = (n, y = 93, r = 5.8, gap = 17) => {
   const count = dotsOf(n);
-  return Array.from({ length: count }, (_, i) => `<circle class="dot" cx="${50 + (i - (count - 1) / 2) * 17}" cy="93" r="5.8"/>`).join("");
+  return Array.from({ length: count }, (_, i) => `<circle class="dot" cx="${50 + (i - (count - 1) / 2) * gap}" cy="${y}" r="${r}"/>`).join("");
 };
 const SMALL = 'transform="translate(50 36) scale(.56) translate(-50 -54)"'; // rosto espiando por cima do número
 const wear = (gear, c, back) => (gear?.length ? SLOTS.map((slot) => {
@@ -35,17 +35,25 @@ const wear = (gear, c, back) => (gear?.length ? SLOTS.map((slot) => {
   return back && slot === "rosto" ? `<g ${SMALL}>${item.art(true)}</g>` : item.art(back);
 }).join("") : "");
 
-/** gear = lista de acessórios da pessoa; cada cor veste só os seus. c = cor; n = número nas costas (sem n, o geleco está de frente, escondendo o número). */
-export function jelly(c, n, { cls = "", label, gear } = {}) {
+/**
+ * gear = acessórios da pessoa; cada cor veste só os seus. c = cor; n = número nas costas (sem n, está de frente).
+ * O desenho em si é parado: quem se mexe são as caixas em volta (.hop e .bod), que a placa de vídeo move sem redesenhar nada.
+ * mini = figurinha das dicas: olhinhos e número grande; os pontinhos ficam por conta de quem a usa.
+ */
+export function jelly(c, n, { cls = "", label, gear, mini = false } = {}) {
   const seed = ((n ?? c * 13 + 7) * 37) % 60;
   const name = label ?? (n ? T.jellyBack(T.colors[c], n, T.dots(dotsOf(n))) : T.jellyFront(T.colors[c]));
-  const inside = n
-    ? `<g ${SMALL}>${EYES[c]}</g><text class="num" x="50" y="82">${n}</text>${dots(n)}`
-    : `${EYES[c]}<ellipse class="cheek" cx="25" cy="72" rx="5.4" ry="3.6"/><ellipse class="cheek" cx="75" cy="72" rx="5.4" ry="3.6"/>${MOUTHS[c]}`;
-  return `<svg class="jelly ${cls}" style="--d:-${(seed / 10).toFixed(1)}s" viewBox="0 0 100 114" role="img" aria-label="${name}">
-<ellipse class="shadow" cx="50" cy="104" rx="37" ry="6"/><g class="hop"><g class="bod"><image href="img/geleco${c}.webp" width="100" height="114"/>${inside}${wear(gear, c, Boolean(n))}</g></g></svg>`;
+  const inside = mini
+    ? `<g transform="translate(50 32) scale(.62) translate(-50 -54)">${EYES[c]}</g><text class="num big" x="50" y="${mini === "dots" ? 84 : 94}">${n}</text>${mini === "dots" ? dots(n, 95, 8.5, 22) : ""}`
+    : n
+      ? `<g ${SMALL}>${EYES[c]}</g><text class="num" x="50" y="82">${n}</text>${dots(n)}`
+      : `${EYES[c]}<ellipse class="cheek" cx="25" cy="72" rx="5.4" ry="3.6"/><ellipse class="cheek" cx="75" cy="72" rx="5.4" ry="3.6"/>${MOUTHS[c]}`;
+  return `<span class="jelly ${cls}" style="--d:-${(seed / 10).toFixed(1)}s"><span class="hop"><span class="bod"><svg viewBox="0 0 100 114" ${name ? `role="img" aria-label="${name}"` : 'aria-hidden="true"'}><image href="img/geleco${c}.webp" width="100" height="114"/>${inside}${wear(gear, c, Boolean(n))}</svg></span></span></span>`;
 }
 
-/** Ficha pequena usada nas dicas. */
+/** Pontinhos grandes, para ler de relance. */
+export const pips = (n) => `<i class="pips" aria-hidden="true">${"<u></u>".repeat(dotsOf(n))}</i>`;
+
+/** Ficha pequena usada nos textos. */
 export const chip = (n, extra = "", cls = "") =>
-  `<span class="chip c${colorOf(n)} ${cls}"><b>${n}</b><i>${"•".repeat(dotsOf(n))}</i>${extra}</span>`;
+  `<span class="chip c${colorOf(n)} ${cls}"><b>${n}</b>${pips(n)}${extra}</span>`;

@@ -1,4 +1,6 @@
 // Gelecos em 3D: motor WebGL mínimo, sem bibliotecas.
+// O modelo 3D é "fotografado" uma vez de vários ângulos. A multidão usa essas fotos em malhas que se deformam:
+// tudo sai em um único desenho por quadro. Só o geleco escolhido, em tela cheia, é 3D de verdade.
 // As medidas são as mesmas do desenho em SVG (caixa de 100 x 114, pés em y = 104).
 const INK = [0.165, 0.11, 0.29], WHITE = [1, 1, 1];
 const SKIN = [
@@ -15,10 +17,9 @@ const frontAt = (x, y) => DEPTH * Math.sqrt(Math.max(0, radiusAt(y) ** 2 - x * x
 
 // kind: 0 fixo, 1 olho (pisca), 2 pupila (pisca e olha em volta), 3 corpo (recebe o número nas costas)
 class Mesh {
-  constructor(q = 1) { this.q = q; this.v = []; this.i = []; this.n = 0; }
+  constructor() { this.v = []; this.i = []; this.n = 0; }
   /** Superfície fechada em anéis: point(anel, segmento) devolve [x, y, z]. */
   rings(rows, cols, point, color, { kind = 0, gloss = 0, eyeY = 0 } = {}) {
-    if (this.q < 1 && !color.exact) { rows = Math.max(6, Math.round(rows * this.q)); cols = Math.max(7, Math.round(cols * this.q)); }
     const p = [];
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) p.push(point(r / (rows - 1), (c / cols) * Math.PI * 2));
     const nor = p.map(() => [0, 0, 0]), at = (r, c) => r * cols + (c % cols), tris = [];
@@ -63,9 +64,7 @@ class Mesh {
       return [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
     });
     const rows = last + 7;
-    color = [...color];
-    color.exact = true; // cada anel é um ponto do traço
-    this.rings(rows, this.q < 1 ? 6 : 10, (t, s) => {
+    this.rings(rows, 10, (t, s) => {
       const k = Math.round(t * (rows - 1)), i = Math.min(last, Math.max(0, k - 3)), cap = k < 3 ? (3 - k) / 3 : k > last + 3 ? (k - last - 3) / 3 : 0;
       const [dx, dy] = dir[i], q = points[i], w = r * Math.sqrt(1 - cap * cap), out = cap * r * (k < 3 ? -1 : 1);
       return [q[0] + dx * out + dy * Math.sin(s) * w, q[1] + dy * out - dx * Math.sin(s) * w, q[2] + Math.cos(s) * w];
@@ -73,8 +72,8 @@ class Mesh {
   }
 }
 
-function build(c, face, q = 1) {
-  const m = new Mesh(q), [top, low] = SKIN[c];
+function build(c, face) {
+  const m = new Mesh(), [top, low] = SKIN[c];
   const skin = ([, y]) => mix(low, top, Math.min(1, Math.max(0, y / 70)));
   m.rings(34, 44, (t, s) => {
     const wave = Math.sin(s * 7);
@@ -127,7 +126,7 @@ function build(c, face, q = 1) {
   return m;
 }
 
-const VS = `attribute vec3 p,n,col;attribute vec3 k;uniform vec4 box;uniform vec2 rot;uniform vec4 body;uniform vec3 eyes;uniform vec4 goo;uniform vec2 layer;varying vec3 N,C,P;varying vec2 K;
+const VS = `attribute vec3 p,n,col;attribute vec3 k;uniform vec4 box;uniform vec2 rot;uniform vec4 body;uniform vec3 eyes;uniform vec4 goo;varying vec3 N,C,P;varying vec2 K;
 void main(){vec3 q=p;
 if(k.x>.5&&k.x<2.5){q.y=k.z+(q.y-k.z)*eyes.x;if(k.x>1.5)q.xy+=eyes.yz;}
 P=q;float h=q.y/82.;
@@ -141,10 +140,9 @@ q.x*=1.+.012*sin(body.w*1.7-h*5.);
 vec3 r=vec3(q.x*rot.x+q.z*rot.y,q.y,-q.x*rot.y+q.z*rot.x);
 N=vec3(n.x*rot.x+n.z*rot.y,n.y,-n.x*rot.y+n.z*rot.x);C=col;K=k.xy;
 float w=1.-r.z/620.;
-gl_Position=vec4(box.x+r.x*box.z/w,box.y+(r.y-41.)*box.w/w+41.*box.w,layer.x-r.z*layer.y,1.);}`;
+gl_Position=vec4(box.x+r.x*box.z/w,box.y+(r.y-41.)*box.w/w+41.*box.w,-r.z*.005,1.);}`;
 const FS = `precision mediump float;varying vec3 N,C,P;varying vec2 K;uniform sampler2D num;uniform vec2 fade;
-void main(){if(fade.y<0.){if(K.x<2.5)discard;gl_FragColor=vec4(.03,.015,.07,1.)*fade.x;return;}
-vec3 n=normalize(N),l=normalize(vec3(-.45,.75,.62)),v=vec3(0.,0.,1.);
+void main(){vec3 n=normalize(N),l=normalize(vec3(-.45,.75,.62)),v=vec3(0.,0.,1.);
 float d=dot(n,l),f=1.-max(n.z,0.);vec3 h=normalize(l+v);float s=max(dot(n,h),0.);vec3 c;
 if(K.y>.5){c=C*(.8+.25*d)+pow(s,70.)*.9;}
 else{c=C*(.66+.42*(.5+.5*d));
@@ -152,90 +150,226 @@ c+=C*C*.30*pow(max(0.,-d*.6+.45),1.5);
 c=mix(c,mix(C,vec3(1.),.55),pow(f,2.6)*.62);
 c+=vec3(1.)*(pow(s,46.)*.62+pow(s,9.)*.10);
 c+=C*.16*smoothstep(40.,0.,P.y);}
-if(K.x>2.5&&P.z<0.){vec2 u=vec2(.5-P.x/60.,1.-(P.y-4.)/60.);
+if(K.x>2.5&&P.z<0.){vec2 u=vec2(.5-P.x/70.,1.-(P.y-1.)/70.);
 if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){vec4 t=texture2D(num,u);c=mix(c,t.rgb/max(t.a,.001),t.a*fade.y);}}
 gl_FragColor=vec4(c,1.)*fade.x;}`;
+
+
+// Fotos: um quadrado de malha por geleco, com as mesmas deformações de gosma do 3D.
+const QVS = `attribute vec2 g;attribute vec4 a,b,c,d;uniform vec2 view;uniform vec4 cell;varying vec4 U;varying vec4 D;varying vec2 G;
+vec2 at(float i,vec2 t){float col=mod(i,cell.x);return (vec2(col,(i-col)/cell.x)+t)*cell.yz;}
+void main(){float y=g.y*114.-10.,h=max(0.,y/82.),x=g.x*100.-50.;
+x*=1.+b.w*sin(h*6.5-c.x)*(1.-.35*h)+c.y*(1.-h)*(1.-h)+d.w*sin(c.x*5.3+h*9.);
+x=x*b.x+b.w*20.*sin(h*3.6-c.x*.9)*h+b.y*h*h*14.+sin(h*4.+b.z)*1.1*h*step(.001,abs(b.z));
+vec2 q=vec2(a.x+x*a.z,a.y-y*a.w*a.z);
+gl_Position=vec4(q.x/view.x*2.-1.,1.-q.y/view.y*2.,0.,1.);
+U=vec4(at(c.z,g),at(c.w,g));D=d;G=g*2.-1.;}`;
+const QFS = `precision mediump float;varying vec4 U;varying vec4 D;varying vec2 G;uniform sampler2D num;uniform float slice;
+void main(){if(D.y<0.){float r=1.-dot(G,G);gl_FragColor=vec4(.06,.03,.14,1.)*max(0.,r)*-D.y;return;}
+if(D.y>1.5){float r=max(0.,1.-length(G));gl_FragColor=vec4(1.,.95,.62,.0)*r*r*(D.y-2.);return;}
+// Entre duas fotos, cada uma desliza conforme a curva do corpo: o rosto gira de verdade, sem fantasma.
+float x=G.x*50./37.,y=(G.y*57.+47.)/84.,s=slice*.33*.2618*sqrt(max(0.,1.-x*x-y*y*y*y));
+vec4 t=mix(texture2D(num,U.xy-vec2(s*D.x,0.)),texture2D(num,U.zw+vec2(s*(1.-D.x),0.)),D.x);gl_FragColor=vec4(t.rgb*D.z,t.a)*D.y;}`;
+const ANGLES = 24, FRONT = 7; // fotos em volta toda, e 7 de olhos fechados para piscar
+const COLS = 14, ROWS = 12, CELLS = SKIN.length * (ANGLES + FRONT), FLOATS = 16, MOST = 100;
+const GX = 5, GY = 9; // divisões da malha
 
 /** Número e pontinhos desenhados nas costas. */
 function label(n, dots) {
   const cv = document.createElement("canvas"), g = cv.getContext("2d");
   cv.width = cv.height = 256;
   g.textAlign = "center"; g.lineJoin = "round"; g.strokeStyle = "#2a1c4a"; g.fillStyle = "#fff";
-  g.font = '800 158px "Baloo 2", sans-serif'; g.lineWidth = 26;
+  g.font = '800 166px "Baloo 2", sans-serif'; g.lineWidth = 28;
   g.strokeText(n, 128, 158); g.fillText(n, 128, 158);
-  g.lineWidth = 9;
-  for (let i = 0; i < dots; i++) { g.beginPath(); g.arc(128 + (i - (dots - 1) / 2) * 58, 214, 18, 0, 7); g.fill(); g.stroke(); }
+  g.lineWidth = 10;
+  for (let i = 0; i < dots; i++) { g.beginPath(); g.arc(128 + (i - (dots - 1) / 2) * 58, 212, 19, 0, 7); g.fill(); g.stroke(); }
   return cv;
 }
 
 /** Devolve null se o aparelho não tiver WebGL: a tela usa então os desenhos 2D. */
-export function createStage(canvas, { face = true, keep = false } = {}) {
-  const gl = canvas.getContext("webgl", { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: keep });
+export function createStage(canvas, { face = true, keep = false, solo = false } = {}) {
+  // Sem antialias do navegador (caro em tela cheia): as fotos já saem suaves. `solo` é só para gerar imagens.
+  const gl = canvas.getContext("webgl", { antialias: solo, depth: solo, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: keep, powerPreference: "default" });
   if (!gl) return null;
-  const prog = gl.createProgram();
-  for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) {
-    const s = gl.createShader(type);
-    gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(prog, s);
+  const link = (vs, fs, names) => {
+    const prog = gl.createProgram();
+    for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(prog, s);
+    }
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) || "shader");
+    return { prog, u: Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(prog, n)])), a: (n) => gl.getAttribLocation(prog, n) };
+  };
+  const P3 = link(VS, FS, ["box", "rot", "body", "eyes", "fade", "goo"]), U = P3.u;
+  const A3 = [["p", 3, 0], ["n", 3, 12], ["col", 3, 24], ["k", 3, 36]].map(([n, size, off]) => [P3.a(n), size, off]);
+  const buffer = (type, data, use = gl.STATIC_DRAW) => { const b = gl.createBuffer(); gl.bindBuffer(type, b); gl.bufferData(type, data, use); return b; };
+  const models = [];
+  const model = (c) => (models[c] ??= (() => {
+    const m = build(c, face);
+    return { vb: buffer(gl.ARRAY_BUFFER, new Float32Array(m.v)), ib: buffer(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(m.i)), count: m.i.length };
+  })());
+  const texture = (w, h, data = null) => {
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    return t;
+  };
+  const number = texture(1, 1, new Uint8Array(4)), on = new Set();
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  const arrays = (list) => { // liga só os atributos do desenho atual
+    for (const k of on) if (!list.includes(k)) { gl.disableVertexAttribArray(k); on.delete(k); }
+    for (const k of list) if (k >= 0 && !on.has(k)) { gl.enableVertexAttribArray(k); on.add(k); }
+  };
+
+  /** Modelo 3D completo. `box` = centro x, pés y e escala, já em coordenadas de recorte. */
+  function solid({ c, turn = 0, tall = 1, wide = 1, lean = 0, phase = 0, blink = 1, look = [0, 0], alpha = 1, number: ink = 0, goo = [0, 0, 0, 0] }, box) {
+    const m = model(c);
+    gl.useProgram(P3.prog);
+    if (div) for (const k of QA) div.vertexAttribDivisorANGLE(k, 0);
+    gl.bindTexture(gl.TEXTURE_2D, number);
+    gl.enable(gl.DEPTH_TEST);
+    gl.uniform4f(U.goo, ...goo); gl.uniform4f(U.box, ...box);
+    gl.uniform2f(U.rot, Math.cos(turn), Math.sin(turn)); gl.uniform4f(U.body, tall, wide, lean, phase);
+    gl.uniform3f(U.eyes, blink, look[0], look[1]); gl.uniform2f(U.fade, alpha, ink);
+    gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib);
+    arrays(A3.map(([k]) => k));
+    for (const [loc, size, off] of A3) if (loc >= 0) gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 48, off);
+    gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_SHORT, 0);
+    gl.disable(gl.DEPTH_TEST);
   }
-  gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.warn("3D indisponível:", gl.getProgramInfoLog(prog)); return null; }
-  gl.useProgram(prog);
-  const U = Object.fromEntries(["box", "rot", "body", "eyes", "fade", "goo", "layer"].map((n) => [n, gl.getUniformLocation(prog, n)]));
-  const A = [["p", 3, 0], ["n", 3, 12], ["col", 3, 24], ["k", 3, 36]].map(([n, size, off]) => [gl.getAttribLocation(prog, n), size, off]);
-  const pack = (q) => SKIN.map((_, c) => {
-    const m = build(c, face, q), vb = gl.createBuffer(), ib = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(m.v), gl.STATIC_DRAW);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(m.i), gl.STATIC_DRAW);
-    return { vb, ib, count: m.i.length };
-  });
-  const models = [pack(1), pack(0.5)]; // de perto e na multidão
-  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
-  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-  gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+
+  // ---------- fotos ----------
+  const Q = solo ? null : link(QVS, QFS, ["view", "cell", "slice"]), QA = Q ? ["a", "b", "c", "d"].map(Q.a) : [], div = Q && gl.getExtension("ANGLE_instanced_arrays");
+  const data = new Float32Array(MOST * FLOATS);
+  let count = 0, atlas = null, booth = null, grid, cells, bag;
+  if (Q) {
+    const v = [], e = [];
+    for (let y = 0; y <= GY; y++) for (let x = 0; x <= GX; x++) v.push(x / GX, y / GY);
+    for (let y = 0; y < GY; y++) for (let x = 0; x < GX; x++) { const k = y * (GX + 1) + x; e.push(k, k + 1, k + GX + 1, k + GX + 1, k + 1, k + GX + 2); }
+    grid = buffer(gl.ARRAY_BUFFER, new Float32Array(v)); cells = buffer(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(e));
+    bag = buffer(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
+  }
+  const quads = GX * GY * 6;
+  /** Desenha tudo o que está em `data` de uma vez. */
+  function flush(tex, w, h, cell) {
+    if (!count) return;
+    gl.useProgram(Q.prog);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.uniform2f(Q.u.view, w, h); gl.uniform4f(Q.u.cell, ...cell, 0); gl.uniform1f(Q.u.slice, cell[1]);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, cells);
+    const g = Q.a("g");
+    arrays(div ? [g, ...QA] : [g]);
+    gl.bindBuffer(gl.ARRAY_BUFFER, grid); gl.vertexAttribPointer(g, 2, gl.FLOAT, false, 0, 0);
+    if (div) {
+      div.vertexAttribDivisorANGLE(g, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, bag); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data.subarray(0, count * FLOATS));
+      QA.forEach((k, i) => { gl.vertexAttribPointer(k, 4, gl.FLOAT, false, FLOATS * 4, i * 16); div.vertexAttribDivisorANGLE(k, 1); });
+      div.drawElementsInstancedANGLE(gl.TRIANGLES, quads, gl.UNSIGNED_SHORT, 0, count);
+    } else for (let i = 0; i < count; i++) {
+      QA.forEach((k, j) => gl.vertexAttrib4fv(k, data.subarray(i * FLOATS + j * 4, i * FLOATS + j * 4 + 4)));
+      gl.drawElements(gl.TRIANGLES, quads, gl.UNSIGNED_SHORT, 0);
+    }
+    count = 0;
+  }
+  function add(x, y, s, tall, wide, lean, phase, goo, ripple, sag, c0, c1, blend, alpha, dim, motor) {
+    if (count >= MOST) return;
+    data.set([x, y, s, tall, wide, lean, phase, goo, ripple, sag, c0, c1, blend, alpha, dim, motor], count++ * FLOATS);
+  }
+  const target = (tex, depth, w, h) => {
+    const fb = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    if (depth) {
+      const rb = gl.createRenderbuffer();
+      gl.bindRenderbuffer(gl.RENDERBUFFER, rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb);
+    }
+    return fb;
+  };
+  const wipe = (bits) => { gl.clearColor(0, 0, 0, 0); gl.clear(bits); };
+  const COLOR = gl.COLOR_BUFFER_BIT, BOTH = COLOR | gl.DEPTH_BUFFER_BIT;
+  /** Desenha o modelo no estúdio, no dobro do tamanho, para reduzir depois com bordas lisas. */
+  function pose3d(p, w, h, wideBox, highBox, feet) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, booth.fb);
+    gl.viewport(0, 0, w, h);
+    gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, w, h);
+    wipe(BOTH);
+    solid(p, [0, (feet / highBox) * 2 - 1, 2 / wideBox, 2 / highBox]);
+    gl.disable(gl.SCISSOR_TEST);
+  }
 
   return {
     get lost() { return gl.isContextLost(); },
-    triangles: models.map((set) => set.reduce((s, m) => s + m.count / 3, 0)),
+    get ready() { return Boolean(atlas?.done); },
     maxDpr: 2,
+    /** Tira as fotos aos poucos, sem prender a tela. `size` = lado do atlas em pixels. */
+    async bake(size, pause) {
+      const top = gl.getParameter(gl.MAX_TEXTURE_SIZE), side = Math.min(size, top), cw = Math.floor(side / COLS), ch = Math.min(Math.floor(side / ROWS), Math.floor(cw * 1.14)), lens = Math.min(1536, top);
+      atlas = { tex: texture(side, side), cell: [COLS, cw / side, ch / side], done: false };
+      atlas.fb = target(atlas.tex);
+      wipe(COLOR);
+      booth = { side: lens, tex: texture(lens, lens) };
+      booth.fb = target(booth.tex, true, lens, lens);
+      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error("framebuffer");
+      for (let i = 0; i < CELLS; i++) {
+        const c = Math.floor(i / (ANGLES + FRONT)), k = i % (ANGLES + FRONT), shut = k >= ANGLES, turn = ((shut ? k - ANGLES - (FRONT >> 1) : k) / ANGLES) * Math.PI * 2;
+        pose3d({ c, turn, blink: shut ? 0.1 : 1 }, cw * 2, ch * 2, 100, 114, 10);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, atlas.fb);
+        gl.viewport((i % COLS) * cw, Math.floor(i / COLS) * ch, cw, ch);
+        // A malha cobre 100 x 114 com os pés em 10: preenche a célula inteira.
+        add(50, 104, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0);
+        flush(booth.tex, 100, 114, [1, (cw * 2) / lens, (ch * 2) / lens]);
+        if (i % 8 === 7) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); await pause(); if (gl.isContextLost()) return; }
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      atlas.done = true;
+    },
     setNumber(n, dots) {
+      gl.bindTexture(gl.TEXTURE_2D, number);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, label(n, dots));
     },
     resize() {
-      const dpr = Math.min(devicePixelRatio || 1, this.maxDpr), w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
+      const dpr = Math.min(devicePixelRatio || 1, this.maxDpr);
+      this.w = canvas.clientWidth; this.h = canvas.clientHeight; this.dpr = dpr;
+      const w = Math.round(this.w * dpr), h = Math.round(this.h * dpr);
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-      gl.viewport(0, 0, w, h);
     },
-    clear() { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); },
-    /** Sombra no chão: a silhueta do corpo, achatada. */
-    shadow(c, x, y, w, alpha) {
-      const W = canvas.clientWidth, HH = canvas.clientHeight, s = w / 100, m = models[1][c];
-      gl.enable(gl.CULL_FACE);
-      gl.uniform4f(U.box, (x / W) * 2 - 1, 1 - ((y + 5 * s) / HH) * 2, (2 * s) / W, (0.2 * s) / HH);
-      gl.uniform2f(U.rot, 1, 0); gl.uniform4f(U.body, 1, 1, 0, 0); gl.uniform3f(U.eyes, 1, 0, 0);
-      gl.uniform4f(U.goo, 0, 0, 0, 0); gl.uniform2f(U.layer, 0.985, 0.00001); gl.uniform2f(U.fade, alpha, -1);
-      this.mesh(m);
-      gl.disable(gl.CULL_FACE);
+    /** Devolve a memória da tela cheia enquanto ela está fechada. */
+    rest() { canvas.width = canvas.height = 1; },
+    clear() { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); wipe(solo ? BOTH : COLOR); },
+    shadow(x, y, w, alpha) { add(x, y + w * 0.075, w / 100, 0.13, 0.82, 0, 0, 0, 0, 0, 0, 0, 0, -alpha, 1, 0); },
+    /** Geleco da multidão, na caixa CSS (x, y, w) que equivale à caixa 100 x 114 do SVG. */
+    sprite({ c, x, y, w, turn, tall, wide, lean, phase, blink, goo, dim = 1 }) {
+      const s = w / 100, t = turn / (Math.PI * 2) * ANGLES, base = Math.floor(t), first = c * (ANGLES + FRONT), half = FRONT >> 1;
+      const cell = (k) => {
+        const r = ((k % ANGLES) + ANGLES) % ANGLES, near = r > ANGLES / 2 ? r - ANGLES : r;
+        return first + (blink < 0.5 && Math.abs(near) <= half ? ANGLES + near + half : r);
+      };
+      add(x + 50 * s, y + 104 * s, s, tall, wide, lean, phase, goo[0], goo[1], goo[2], cell(base), cell(base + 1), t - base, 1, dim, goo[3]);
     },
-    mesh(m) {
-      gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib);
-      for (const [loc, size, off] of A) if (loc >= 0) { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 48, off); }
-      gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_SHORT, 0);
+    /** Manda para a tela tudo o que foi pedido até aqui. */
+    paint() { flush(atlas.tex, this.w, this.h, atlas.cell); },
+    /** O escolhido: 3D de verdade, desenhado no dobro do tamanho e reduzido, com um clarão atrás. */
+    hero(p, glow = 0) {
+      const s = p.w / 100, span = 150, px = Math.min(booth.side, Math.max(64, Math.ceil(span * s * this.dpr * 2)));
+      pose3d(p, px, px, span, span, 15);
+      this.view();
+      this.paint();
+      if (glow > 0) { const k = s * 2.7; add(p.x + 50 * s, p.y + 58 * s + 47 * k, k, 1, 1.14, 0, 0, 0, 0, 0, 0, 0, 0, 2 + glow, 1, 0); this.paint(); }
+      // Malha de 100 x 114 com pés em 10 esticada para cobrir o quadro de 150 x 150 com pés em 15.
+      add(p.x + 50 * s, p.y + 104 * s + 15 * s - 10 * s * (150 / 114), s, 150 / 114, 1.5, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0);
+      flush(booth.tex, this.w, this.h, [1, px / booth.side, px / booth.side]);
     },
-    /** Desenha um geleco na caixa CSS (x, y, w), que equivale à caixa 100 x 114 do SVG. */
-    draw({ c, x, y, w, turn = 0, tall = 1, wide = 1, lean = 0, phase = 0, blink = 1, look = [0, 0], alpha = 1, number = 0, goo = [0, 0, 0, 0], small = false, layer = null }) {
-      const W = canvas.clientWidth, HH = canvas.clientHeight, s = w / 100, m = models[small ? 1 : 0][c];
-      // Na multidão cada um tem a sua fatia de profundidade; sozinho, limpa a anterior.
-      if (!layer) gl.clear(gl.DEPTH_BUFFER_BIT);
-      gl.uniform2f(U.layer, layer ? 0.98 - (layer[0] + 0.5) * (1.96 / layer[1]) : 0, layer ? 0.0045 / layer[1] * 2 : 0.005);
-      gl.uniform4f(U.goo, ...goo);
-      gl.uniform4f(U.box, ((x + 50 * s) / W) * 2 - 1, 1 - ((y + 104 * s) / HH) * 2, (2 * s) / W, (2 * s) / HH);
-      gl.uniform2f(U.rot, Math.cos(turn), Math.sin(turn));
-      gl.uniform4f(U.body, tall, wide, lean, phase);
-      gl.uniform3f(U.eyes, blink, look[0], look[1]);
-      gl.uniform2f(U.fade, alpha, number);
-      this.mesh(m);
+    view() { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); },
+    /** Um modelo 3D direto na tela (usado para gerar as imagens da mesa). */
+    draw({ x, y, w, ...p }) {
+      const s = w / 100, W = canvas.clientWidth, H2 = canvas.clientHeight;
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+      solid(p, [((x + 50 * s) / W) * 2 - 1, 1 - ((y + 104 * s) / H2) * 2, (2 * s) / W, (2 * s) / H2]);
     },
+    triangles: () => models.map((m) => m.count / 3),
   };
 }

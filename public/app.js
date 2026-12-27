@@ -1,7 +1,8 @@
-import { LANGS, LANG_NAMES, T, detect, use } from "./i18n.js";
+import { LANGS, LANG_NAMES, NAME, T, detect, use } from "./i18n.js";
 import { candidates } from "./deduce.js";
 import { ITEMS, PLAY_POINTS, WALLS, WIN_POINTS, cleanLook, nextPrize, pointsOf, unlocked } from "./gear.js";
-import { chip, colorOf, dotsOf, jelly } from "./jelly.js";
+import { chip, colorOf, dotsOf, jelly, pips } from "./jelly.js";
+import { endStats } from "./stats.js";
 import { scribble, setMuted, tune, voice } from "./sound.js";
 import { merge } from "./sync.js";
 import { TurnScreen } from "./turn.js";
@@ -51,6 +52,7 @@ function setLang(lang) {
 let S = null;            // último estado recebido do servidor
 let code = cleanCode(new URLSearchParams(location.search).get("sala"));
 let pick = null;         // dica sendo montada: { n, by, cmp }
+let told = "";            // partida cujos riscos já foram contados ao servidor
 let openTimer = 0;
 let flying = 0;           // número voando para o centro: o lugar dele fica vazio até chegar
 let shownLog = 0;        // última jogada já anunciada
@@ -154,6 +156,11 @@ function receive(msg) {
     net("");
     setStats(msg);
     wanted.pass = store.get("passe");
+    // Devolve ao servidor as linhas do diário (só jogadas, sem nomes) que ele possa ter esquecido ao dormir.
+    if (!receive.told && store.get("diario")?.length) ws.send(JSON.stringify({ t: "diario", list: store.get("diario") }));
+    receive.told = true;
+  } else if (msg.t === "diario") {
+    store.set("diario", [...(store.get("diario") ?? []), msg.d].slice(-16));
   } else if (msg.t === "me") {
     const won = setStats(msg);
     if (wanted) wanted.pass = msg.pass;
@@ -228,7 +235,8 @@ function update(next) {
     clearTimeout(openTimer);
     openTimer = setTimeout(() => { if (S && myTurn() && S.step === "reveal" && !dlg.open) turn.open(S.supply); }, 1500);
   }
-  if (S.phase === "lobby" && !before) offerTutorial();
+  // Quem chega como convidado vê o tutorial enquanto espera; quem criou a sala, ao soltar os gelecos.
+  if (S.phase === "lobby" && !before && S.hostId !== S.me) offerTutorial();
   for (const entry of S.log) if (entry.id > shownLog) announce(entry);
   shownLog = S.log.at(-1)?.id ?? 0;
   if (myTurn() && !(before && before.turnId === S.me && before.phase === "play")) {
@@ -236,7 +244,11 @@ function update(next) {
     navigator.vibrate?.(90);
   }
   setTitle();
-  if (S.phase === "over" && before?.phase === "play") setTimeout(openEnd, 700);
+  if (S.phase === "over") {
+    if (me().tally?.x === null && told !== `${S.code}${S.game}`) { told = `${S.code}${S.game}`; send("tally", { x: notes().k }); }
+    if (before?.phase === "play") setTimeout(openEnd, 700);
+    else if (dlg.open && dlg.dataset.kind === "fim") put("#stats", endStats(S));
+  }
 }
 
 async function land(n) {
@@ -281,9 +293,9 @@ function describe(e) {
 const notesKey = () => `notas:${S.code}:${S.game}:${S.me}`;
 function notes() {
   const n = store.get(notesKey());
-  return { x: Array.isArray(n?.x) ? n.x : [], box: Array.isArray(n?.box) ? n.box : [0, 0, 0, 0, 0] };
+  return { x: Array.isArray(n?.x) ? n.x : [], box: Array.isArray(n?.box) ? n.box : [0, 0, 0, 0, 0], k: n?.k ?? 0 }; // k = quantas vezes riscou
 }
-const saveNotes = (n) => { store.set(notesKey(), n); if (S) renderGame(); };
+const saveNotes = (n) => { store.set(notesKey(), n); if (S && S.phase !== "lobby") { renderMine(); renderNotes(); } };
 /** Tudo o que está à vista na mesa e portanto não pode ser meu. */
 function visibleNumbers() {
   const seen = [...S.table];
@@ -316,7 +328,8 @@ function render() {
 
 const langs = () => `<div class="langs" role="group" aria-label="${T.langLabel}">${Object.keys(LANGS).map((l) => `<button type="button" data-do="lang" data-lang="${l}" lang="${l}" aria-pressed="${T === LANGS[l]}">${LANG_NAMES[l]}</button>`).join("")}</div>`;
 
-const badge = (p) => (p.look.rookie ? '<span class="rookie">Rookie</span>' : "");
+const badge = (p) => (p.bot ? '<span class="rookie bot">🤖 Bot</span>' : p.look.rookie ? '<span class="rookie">Rookie</span>' : "");
+const brand = () => `<h1 class="brand" aria-label="${NAME}"><span aria-hidden="true">${[..."GELEC"].map((ch) => `<b>${ch}</b>`).join("")}<b class="o"></b><b>S</b></span><em aria-hidden="true">Top Secret</em></h1>`;
 const portrait = (l) => `<span class="ava">${jelly(l.avatar, 0, { gear: l.gear, label: "" })}</span>`;
 const muteBtn = () => `<button type="button" class="icon mute" data-do="mute" aria-label="${muted ? T.soundOff : T.soundOn}" title="${muted ? T.soundOff : T.soundOn}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/>${muted ? '<path d="M16 9.5l5 5M21 9.5l-5 5"/>' : '<path d="M15.5 9a4 4 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11"/>'}</svg></button>`;
 const rookieSwitch = () => {
@@ -334,7 +347,7 @@ const homeBar = () => `<header class="bar">${langs()}<span class="sp"></span>${m
 
 function renderProfile() {
   const invited = code.length === 4, points = pointsOf(stats);
-  frame(`perfil${invited}`, `<section class="home">${homeBar()}<h1>Gelecos</h1><p class="lead">${T.lead}</p>
+  frame(`perfil${invited}`, `<section class="home">${homeBar()}${brand()}<p class="lead">${T.lead}</p>
     <form id="form" class="split" data-kind="perfil">
       <div class="card"><div id="banner"></div>
         <label for="nome">${T.yourName}</label>
@@ -357,7 +370,7 @@ function renderProfile() {
 }
 
 function renderRooms() {
-  frame("salas", `<section class="home rooms">${homeBar()}<h1>Gelecos</h1>
+  frame("salas", `<section class="home rooms">${homeBar()}${brand()}
     <div id="banner"></div><div id="prize"></div>
     <div class="split"><div class="card"><h2>${T.openRooms}</h2><div id="list" aria-live="polite"></div></div>
     <div class="card"><h2>${T.newRoom}</h2><div id="kinds"></div><button class="btn big" data-do="create">${T.create}</button>
@@ -370,7 +383,6 @@ function renderRooms() {
     const from = r.code.charCodeAt(0) + r.code.charCodeAt(1);
     return `<button class="roomcard" data-do="joinroom" data-code="${r.code}" aria-label="${T.seats(r.n)}. ${T.jump}"><span class="crew">${[0, 1, 2, 3].map((i) => `<span class="${i < r.n ? "" : "free"}">${jelly((from + i) % 5, 0, { label: "" })}</span>`).join("")}</span><strong>${r.n}/4</strong><em>${T.jump}</em></button>`;
   }).join("") : `<p class="hint none">${T.noRooms}</p>`);
-  offerTutorial();
 }
 
 // A lista se atualiza sozinha enquanto a pessoa está olhando para ela.
@@ -401,51 +413,75 @@ const invite = () => `<div class="invite">${qrSvg(inviteUrl())}<div><p>${T.roomC
   <button class="btn small alt" data-do="share">${navigator.share ? T.sendInvite : T.copyLink}</button></div></div>`;
 
 function renderLobby() {
-  frame("lobby", `<section class="lobby"><header class="bar"><span class="logo">Gelecos</span><span class="sp"></span>${muteBtn()}<button class="link" data-do="rules">${T.how}</button><button class="link" data-do="leave">${T.leave}</button></header>
+  frame("lobby", `<section class="lobby"><header class="bar"><span class="logo">Gelecos <em>Top Secret</em></span><span class="sp"></span>${muteBtn()}<button class="link" data-do="rules">${T.how}</button><button class="link" data-do="leave">${T.leave}</button></header>
     <div class="side"><h2>${T.invite}</h2><div id="inv" class="card"></div></div>
     <div class="side"><h2 id="count"></h2><ul id="people"></ul><div id="go"></div><div id="prize"></div></div></section>`);
   put("#prize", prizeBar());
   const host = S.hostId === S.me, n = S.players.length;
   put("#inv", `<p class="kindtag">${S.open ? `🌍 <b>${T.isPublic}</b> ${T.publicInfo}` : `🔒 <b>${T.isPrivate}</b> ${T.privateInfo}`}</p>${invite()}<p class="hint">${T.scan}</p>`);
   put("#count", T.inRoom(n));
-  put("#people", S.players.map((p) => `<li class="card w-${p.look.wall}">${portrait(p.look)}<span class="who"><b>${esc(p.name)}</b>${p.id === S.me ? ` ${T.youTag}` : ""} ${badge(p)}<small>${p.online ? (p.id === S.hostId ? T.madeRoom : T.ready) : T.offline}</small></span>
+  put("#people", S.players.map((p) => `<li class="card w-${p.look.wall}">${portrait(p.look)}<span class="who"><b>${esc(p.name)}</b>${p.id === S.me ? ` ${T.youTag}` : ""} ${badge(p)}<small>${p.bot ? T.botReady : p.online ? (p.id === S.hostId ? T.madeRoom : T.ready) : T.offline}</small></span>
     ${host && p.id !== S.me ? `<button class="link" data-do="kick" data-id="${p.id}" aria-label="${T.removeWho(esc(p.name))}">${T.remove}</button>` : ""}</li>`).join(""));
   const starter = S.starterId ? who(S.starterId) : null;
-  put("#go", (host ? `<label for="starter">${T.whoStarts} <small>${T.youngest}</small></label><select id="starter"><option value="0">${T.draw}</option>${S.players.map((p) => `<option value="${p.id}" ${p.id === S.starterId ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select>` : "")
+  const humans = S.players.filter((p) => !p.bot).length;
+  put("#go", (host ? `<div class="bots"><b>${T.botsTitle}</b><div class="seg" role="group" aria-label="${T.botsTitle}">${[0, 2, 3, 4].map((k) => `<button data-do="bots" data-total="${k}" aria-pressed="${(S.fill > humans ? S.fill : 0) === k}" ${k && k <= humans ? "disabled" : ""}>${k ? T.botsTotal(k) : T.botsNone}</button>`).join("")}</div><small>${T.botsInfo}</small></div>
+    <label for="starter">${T.whoStarts} <small>${T.youngest}</small></label><select id="starter"><option value="0">${T.draw}</option>${S.players.map((p) => `<option value="${p.id}" ${p.id === S.starterId ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select>` : "")
     + (host || !who(S.hostId)?.online
       ? `<button class="btn big" data-do="start" ${n < 2 ? "disabled" : ""}>${n < 2 ? T.waitMore : T.start}</button>`
       : `<p class="wait">${T.waitHost(name(S.hostId))} ${starter ? T.opener(name(starter.id), starter.id === S.me) : ""}</p>`));
 }
 
-/** A mesinha de cada pessoa: gelecos em cima da estante, dicas embaixo. Na minha, tocar num geleco anota um palpite. */
-function stand(p, mine) {
-  const target = mine && pick?.cmp, box = mine ? notes().box : null, seats = [], hints = [];
+/** Dica de pontinhos: o geleco usado, com carinha, e a resposta em cima dos pontinhos dele. */
+const clue = (h) => `<span class="clue ${h.same ? "same" : "diff"}" role="img" aria-label="${h.n}, ${T.dots(dotsOf(h.n))}: ${h.same ? T.yes : T.no}">${jelly(colorOf(h.n), h.n, { mini: true, label: "", cls: "still" })}<span class="ans" aria-hidden="true"><em>${h.same ? "=" : "≠"}</em>${pips(h.n)}</span></span>`;
+
+/** A mesinha dos outros: gelecos em cima da estante, dicas embaixo. */
+function stand(p) {
+  const seats = [], hints = [];
   for (let i = 0; i < 6; i++) {
     seats.push("<i></i>");
     hints.push(`<div>${p.slots[i].map((n) => chip(n)).join("")}</div>`);
     if (i === 5) break;
     const t = p.tiles[i];
-    const body = jelly(t.c, t.n, { gear: p.look.gear, cls: S.phase === "over" && S.winnerId === p.id ? "party" : mine ? "lively" : "", label: t.n ? undefined : T.mineLabel(i + 1, T.colors[t.c]) });
-    if (target) seats.push(`<button class="tap" data-do="cmp" data-slot="${i}" aria-label="${T.cmpLabel(i + 1, T.colors[t.c])}">${body}</button>`);
-    else if (mine && !t.n) seats.push(`<button class="tap" data-do="guess" data-i="${i}" aria-label="${T.boxLabel(i + 1, T.colors[t.c])}${box[i] ? `: ${box[i]}` : ""}">${body}<span class="tag c${t.c} ${box[i] ? "" : "blank"}">${box[i] || "✎"}</span></button>`);
-    else seats.push(`<div>${body}</div>`);
+    seats.push(`<div>${jelly(t.c, t.n, { gear: p.look.gear, cls: S.phase === "over" && S.winnerId === p.id ? "party" : "" })}</div>`);
     hints.push(`<div>${p.cmp[i].map((h) => chip(h.n, `<em>${h.same ? "=" : "≠"}</em>`, h.same ? "same" : "diff")).join("")}</div>`);
   }
   const any = p.slots.some((l) => l.length) || p.cmp.some((l) => l.length);
-  return `<article class="stand ${mine ? "mine" : ""} ${S.turnId === p.id ? "turn" : ""} ${p.out || p.left ? "gone" : ""}">
-    <h3>${portrait(p.look)}<span>${mine ? T.board : esc(p.name)}</span>${badge(p)}<small>${mine ? (p.out ? T.outSee : "") : status(p)}</small></h3>
-    <div class="scene w-${p.look.wall}"><div class="seats ${target ? "choose" : ""}">${seats.join("")}</div></div>
+  return `<article class="stand ${S.turnId === p.id ? "turn" : ""} ${p.out || p.left ? "gone" : ""}">
+    <h3>${portrait(p.look)}<span>${esc(p.name)}</span>${badge(p)}<small>${status(p)}</small></h3>
+    <div class="scene w-${p.look.wall}"><div class="seats">${seats.join("")}</div></div>
     <div class="shelf" aria-hidden="true"><b>−</b><b>+</b></div>
-    ${any || mine ? `<div class="hints">${hints.join("")}${any ? "" : `<p>${T.cluesHere}</p>`}</div>` : ""}</article>`;
+    ${any ? `<div class="hints">${hints.join("")}</div>` : ""}</article>`;
+}
+
+/**
+ * A minha fila: os meus 5 gelecos e, entre eles, os que já contaram onde encaixam, todos numa linha só.
+ * Debaixo de cada um dos meus: o meu palpite, escrito na tábua, e as respostas sobre os pontinhos dele.
+ */
+function renderMine() {
+  const p = me(), target = pick?.cmp, box = notes().box, wide = [], row = [], plank = [], tray = [];
+  const add = (w, a, b = "", c = "") => { wide.push(`minmax(0,${w}fr)`); row.push(`<div>${a}</div>`); plank.push(`<div>${b}</div>`); tray.push(`<div>${c}</div>`); };
+  for (let i = 0; i < 6; i++) {
+    for (const n of p.slots[i].toSorted((a, b) => a - b)) add(1.12, jelly(colorOf(n), n, { mini: "dots", cls: "guest", label: `${n}, ${T.dots(dotsOf(n))}: ${T.place(i)}` }));
+    if (i === 5) break;
+    const t = p.tiles[i], c = T.colors[t.c], body = jelly(t.c, t.n, { gear: p.look.gear, cls: S.phase === "over" && S.winnerId === p.id ? "party" : "lively", label: t.n ? undefined : T.mineLabel(i + 1, c) });
+    const label = `${T.boxLabel(i + 1, c)}${box[i] ? `: ${box[i]}` : ""}`;
+    add(1.5, t.n ? body : target ? `<button class="tap" data-do="cmp" data-slot="${i}" aria-label="${T.cmpLabel(i + 1, c)}">${body}</button>` : `<button class="tap" data-do="guess" data-i="${i}" aria-label="${label}">${body}</button>`,
+      t.n ? "" : `<button class="tag c${t.c} ${box[i] ? "" : "blank"}" data-do="guess" data-i="${i}" tabindex="-1" aria-hidden="true">${box[i] || "✎"}</button>`, p.cmp[i].map(clue).join(""));
+  }
+  const any = p.cmp.some((l) => l.length), cols = `style="grid-template-columns:${wide.join(" ")}"`;
+  put("#mine", `<h3>${portrait(p.look)}<span>${T.board}</span>${badge(p)}<small>${p.out ? T.outSee : ""}</small></h3>
+    <div class="scene w-${p.look.wall}"><div class="line ${target ? "choose" : ""}" ${cols}>${row.join("")}</div></div>
+    <div class="shelf"><b aria-hidden="true">−</b><div class="line" ${cols}>${plank.join("")}</div><b aria-hidden="true">+</b></div>
+    <div class="tray">${any ? `<div class="line" ${cols}>${tray.join("")}</div>` : `<p>${T.cluesHere}</p>`}</div>`);
 }
 
 function renderGame() {
   frame("game", `<div class="game">
-    <header class="bar"><span class="logo">Gelecos</span><button class="pill" data-do="invite" id="codepill"></button><span class="sp"></span>
+    <header class="bar"><span class="logo">Gelecos <em>Top Secret</em></span><button class="pill" data-do="invite" id="codepill"></button><span class="sp"></span>
       <button class="quiet" data-do="declare" id="know">${T.shout}</button>${muteBtn()}<button class="pill" data-do="menu">${T.menu}</button></header>
     <div class="cols" id="cols"><section id="others" aria-label="${T.others}"></section>
       <section id="center" aria-label="${T.center}"><div id="event" aria-live="polite"></div><div id="table"></div><div id="call"></div></section>
-      <section id="board" aria-label="${T.board}"><div class="card board"><div id="mine"></div><div id="notes"></div></div></section></div></div>`);
+      <section id="board" aria-label="${T.board}"><div class="frame"><div id="mine" class="mine"></div><div id="notes"></div></div></section></div></div>`);
   put("#codepill", T.room(S.code));
   $("#know").hidden = !canPlay();
 
@@ -463,7 +499,7 @@ function renderGame() {
     return choosing ? `<button class="tap ${pick?.n === n ? "on" : ""}" data-do="tile" data-n="${n}" data-tile="${n}" aria-pressed="${pick?.n === n}">${j}</button>` : `<div data-tile="${n}">${j}</div>`;
   }).join("") || `<p class="hint">${T.noTable}</p>`);
   renderCall();
-  put("#mine", stand(me(), true));
+  renderMine();
   renderNotes();
   (window.requestIdleCallback ?? setTimeout)(() => turn.warm());
 }
@@ -555,7 +591,9 @@ function openEnd() {
     <h2>${w ? (mine ? T.youWon : T.youLost) : T.ended}</h2>${w && !mine ? `<p><b>${T.logWin(esc(w.name))}</b></p>` : ""}
     ${w ? `<p>${S.winReason === "exact" ? T.exact : T.last}</p><div class="parade">${w.tiles.map((t) => jelly(t.c, t.n, { cls: "party", gear: w.look.gear })).join("")}</div>` : ""}
     <p class="drops">${T.drops(mine ? WIN_POINTS : PLAY_POINTS)}</p><div id="endprize">${prizeBar()}</div>
-    <div class="row"><button class="btn" data-do="again">${T.again}</button><button class="link" data-do="close">${T.seeTable}</button></div>`);
+    <div id="stats"></div>
+    <div class="row endrow"><button class="btn" data-do="again">${T.again}</button><button class="link" data-do="close">${T.seeTable}</button></div>`);
+  put("#stats", endStats(S));
 }
 function openRules() {
   const grid = `<div class="grid mini">${T.colors.map((_, c) => Array.from({ length: 12 }, (_, k) => k * 5 + c + 1).map((v) => `<span class="cell c${c}"><b>${v}</b><i>${"•".repeat(dotsOf(v))}</i></span>`).join("")).join("")}</div>`;
@@ -567,7 +605,7 @@ let step = 0, offered = false;
 const TUT_ART = [
   () => `<div class="demo flip"><div>${jelly(1)}</div><div>${jelly(1, 37)}</div></div>`,
   () => `<div class="demo">${[0, 2, 0, 3].map((c, i) => jelly(c, 0, { cls: i === 2 ? "lively" : "" })).join("")}<b>→</b>${jelly(0, 31, { cls: "party" })}</div>`,
-  () => `<div class="demo">${jelly(2)}${chip(28)}${jelly(4)}<b class="gap"></b>${jelly(3)}${chip(19, "<em>=</em>", "same")}</div>`,
+  () => `<div class="demo">${jelly(2)}<span class="between">${jelly(2, 28, { mini: "dots" })}</span>${jelly(4)}<b class="gap"></b><span class="under">${jelly(3)}${clue({ n: 19, same: true })}</span></div>`,
   () => `<div class="demo cells">${[3, 8, 13, 18, 23].map((v, i) => `<span class="cell c2 ${i === 2 ? "" : "x"}"><b>${v}</b><i>${"•".repeat(dotsOf(v))}</i></span>`).join("")}</div>`,
 ];
 function openTutorial() {
@@ -578,10 +616,11 @@ function openTutorial() {
     <label class="check"><input type="checkbox" id="nomore" ${store.get("semtutorial") ? "checked" : ""}> ${T.dontShow}</label>`);
 }
 function offerTutorial() {
-  if (offered || store.get("semtutorial") || dlg.open) return;
+  if (offered || store.get("semtutorial") || dlg.open) return false;
   offered = true;
   step = 0;
   openTutorial();
+  return true;
 }
 const openMenu = () => open("menu", `<h2>${T.menu}</h2><div class="menu">${[["rules", T.rules], ["tutorial", T.tutorial], ["history", T.moves], ["mute", muted ? T.soundOff : T.soundOn], ["leave", T.leave]].map(([a, t]) => `<button data-do="${a}">${t}</button>`).join("")}</div>${rookieSwitch()}${closeBtn()}`);
 const openHistory = () => open("jogadas", `<h2>${T.moves}</h2><ol class="hist">${S.log.slice().reverse().map((e) => `<li>${describe(e)}</li>`).join("")}</ol>${closeBtn()}`);
@@ -605,7 +644,7 @@ dlg.addEventListener("close", () => document.body.append($("#toast")));
 async function share() {
   const url = inviteUrl();
   try {
-    if (navigator.share) return await navigator.share({ title: "Gelecos", text: T.shareText(S.code), url });
+    if (navigator.share) return await navigator.share({ title: NAME, text: T.shareText(S.code), url });
     await navigator.clipboard.writeText(url);
     toast(T.copied);
   } catch (err) {
@@ -664,7 +703,11 @@ const DO = {
     if (ws?.readyState === 1) send("leave"); else goHome();
   }),
   yes() { dlg.close(); confirmBox.action?.(); },
-  start: () => send("start"),
+  start() {
+    if (!offerTutorial()) return send("start");
+    dlg.addEventListener("close", () => { if (S?.phase === "lobby") send("start"); }, { once: true });
+  },
+  bots: (d) => send("bots", { total: Number(d.total) }),
   kick: (d) => send("kick", { id: Number(d.id) }),
   again() { if (dlg.open) dlg.close(); if (S.phase === "over") send("again"); },
   skip: () => send("skip"),
@@ -683,12 +726,13 @@ const DO = {
   cross(d) {
     const v = Number(d.n), n = notes();
     scribble(n.x.includes(v));
+    if (!n.x.includes(v)) n.k++;
     n.x = n.x.includes(v) ? n.x.filter((k) => k !== v) : [...n.x, v];
     saveNotes(n);
     $(`#notes [data-n="${v}"]`)?.focus({ preventScroll: true });
   },
-  seen() { scribble(); setTimeout(scribble, 170); setTimeout(scribble, 340); const n = notes(); n.x = [...new Set([...n.x, ...visibleNumbers()])]; saveNotes(n); },
-  wipe: () => confirmBox(T.wipe, T.clear, () => saveNotes({ x: [], box: [0, 0, 0, 0, 0] })),
+  seen() { scribble(); setTimeout(scribble, 170); setTimeout(scribble, 340); const n = notes(), had = n.x.length; n.x = [...new Set([...n.x, ...visibleNumbers()])]; n.k += n.x.length - had; saveNotes(n); },
+  wipe: () => confirmBox(T.wipe, T.clear, () => saveNotes({ x: [], box: [0, 0, 0, 0, 0], k: notes().k })),
   declare: openDeclare, shout: submitGuess,
 };
 function pickFromCrowd(c, one) {
@@ -741,6 +785,19 @@ document.addEventListener("submit", (e) => {
   if (typed.length < 4) { toast(T.codeLen); return $("#codigo").focus(); }
   join(typed);
 });
+
+// Só se mexe o que está à vista: o resto fica parado até a pessoa rolar a página.
+const seen = new IntersectionObserver((list) => { for (const e of list) e.target.classList.toggle("off", !e.isIntersecting); }, { rootMargin: "60px" });
+new MutationObserver(() => { seen.disconnect(); for (const el of document.querySelectorAll(".stand, .scene, #table, .gear button, .banner, .roomcard")) seen.observe(el); }).observe(app, { childList: true, subtree: true });
+// Piscadas e olhares: um geleco por vez, em vez de dezenas de animações constantes nos olhos.
+setInterval(() => {
+  if (document.hidden || turn.isOpen || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const all = (dlg.open ? dlg : app).querySelectorAll(".jelly:not(.still)"), one = all[Math.floor(Math.random() * all.length)];
+  if (!one || one.closest(".off")) return;
+  const act = ["shut", "left", "right", "shut"][Math.floor(Math.random() * 4)];
+  one.classList.add(act);
+  setTimeout(() => one.classList.remove(act), act === "shut" ? 140 : 1300);
+}, 260);
 
 // De vez em quando, alguém na mesa solta um barulhinho.
 setInterval(() => { if (S?.phase === "play" && !turn.isOpen && Math.random() < 0.22) voice(Math.floor(Math.random() * 5), Math.random() < 0.7 ? "hop" : "poke", 0.028); }, 2500);

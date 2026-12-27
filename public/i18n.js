@@ -1,6 +1,7 @@
 // Idiomas do jogo. Cada aparelho usa o seu, mesmo com todos na mesma sala.
+export const NAME = "Gelecos Top Secret"; // igual em todos os idiomas
 const pt = {
-  title: "Gelecos: descubra os seus 5 números", yourTurnTitle: "🟢 Sua vez! · Gelecos", langLabel: "Idioma",
+  title: "Gelecos Top Secret: descubra os seus 5 números", yourTurnTitle: "🟢 Sua vez! · Gelecos", langLabel: "Idioma",
   colors: ["verde", "rosa", "azul", "vermelho", "laranja"],
   dots: (n) => `${n} ${n > 1 ? "pontinhos" : "pontinho"}`,
   jellyBack: (c, n, d) => `Geleco ${c}, número ${n}, ${d}`, jellyFront: (c) => `Geleco ${c}, número escondido`,
@@ -26,7 +27,7 @@ const pt = {
   noTable: "O meio da mesa ficou vazio.",
   left: "Escapuliu", won: "Venceu!", wrong: "Chutou errado", wrongOut: "Errou e derreteu", playing: "Pensando…",
   crossed: "riscado", boxLabel: (i, c) => `Seu ${i}º geleco, ${c}: anotar um palpite`, crossSeen: "Riscar tudo que eu vejo", clear: "Limpar",
-  guessOne: (c) => `Que número o ${c} esconde?`, guessNone: "Ainda não sei", cluesHere: "Suas dicas grudam aqui",
+  guessOne: (c) => `Que número o ${c} esconde?`, guessNone: "Ainda não sei", cluesHere: "Dicas de lugar entram na fila. As de pontinhos grudam aqui.",
   toastWrong: (p, me) => (me ? "Ih, derreteu! Você está fora desta." : `${p} chutou errado e derreteu!`), toastLeft: (p, me) => (me ? "Você saiu da partida." : `${p} escapuliu da partida.`),
   logStart: (p) => `${p} começa!`, logReveal: (p, me, n) => `${p} virou o ${n}`,
   place: (s) => (s === 0 ? "antes do 1º geleco" : s === 5 ? "depois do 5º geleco" : `entre o ${s}º e o ${s + 1}º`),
@@ -55,10 +56,18 @@ const pt = {
     <h3>Os gelecos</h3><p>São 60, de 1 a 60, em 5 cores, com 1 a 3 pontinhos nas costas. Você ganha um de cada cor, já do menor para o maior. Todos veem os seus números, menos você.</p>${grid}
     <h3>Na sua vez</h3><ol><li><b>Cutuque</b> um geleco da multidão, da cor que quiser. O número é surpresa! Ele vai para o meio da mesa, que fica com 6.</li>
     <li><b>Peça uma dica</b> a alguém ao seu lado, com um dos 6:<br><b>Onde encaixa?</b> O lugar desse número na sua fila.<br><b>Tem pontos iguais?</b> Se ele tem a mesma quantidade de pontinhos que um dos seus.</li></ol>
-    <p>O geleco usado gruda ao lado da sua fila, à vista de todos. A resposta é sempre certa, porque quem confere é o jogo.</p>
+    <p>O geleco usado entra na sua fila, bem no lugar onde encaixa, ou gruda embaixo do seu, com = ou ≠ nos pontinhos. A resposta é sempre certa, porque quem confere é o jogo.</p>
     <h3>Já sei</h3><p>A qualquer momento, mesmo fora da sua vez, declare os 5 números. Acertou tudo, venceu! Errou um, derreteu, e os outros continuam. Se só uma pessoa sobrar sem errar, ela vence.</p>
     <h3>Prancheta</h3><p>Toque nos números para riscar os que não podem ser seus, e toque num dos seus gelecos para anotar um palpite. Cada número existe uma vez só: tudo o que está à vista pode ser riscado.</p>`,
+  botsTitle: "Falta gente? Chama os bots!", botsNone: "Só gente", botsTotal: (n) => `Mesa de ${n}`, botsInfo: "Eles completam a mesa e cedem o lugar quando chega alguém. São espertinhos, mas também se enrolam.", botReady: "Bip bop. Pronto!",
+  medals: {
+    brain: ["Cérebro de Ouro", (n) => `Desvendou tudo em ${n} ${n === 1 ? "rodada" : "rodadas"}`], pen: ["Furacão da Canetinha", (n) => `${n} ${n === 1 ? "número eliminado" : "números eliminados"} na prancheta`],
+    pos: ["GPS de Geleca", (n) => `Perguntou ${n}x onde encaixa`], cmp: ["Detetive dos Pontinhos", (n) => `Investigou pontinhos ${n}x`], near: ["Por um Fio de Gosma", (n) => `Acertou ${n} de 5 e derreteu`],
+    fast: ["Raio Gelatinoso", (t) => `Média de ${t} por jogada`], slow: ["Filósofo da Gosma", (t) => `Meditou ${t} numa jogada só`], fan: [(c) => `Fã nº 1 do ${c}`, (n) => `Cutucou ${n} dessa cor`],
+  },
+  st: { time: "de partida", rounds: (n) => (n === 1 ? "rodada" : "rodadas"), turns: (n) => (n === 1 ? "jogada" : "jogadas"), medals: "Medalhas da partida", each: "Dossiê de cada um", real: "Eram estes", guess: "Chutou", got: "Cutucou", pos: "posição", cmp: "pontinhos", x: "riscos", avg: "por jogada" },
   err: {
+    hostBots: "Só quem criou a sala chama os bots.",
     name: "Todo geleco tem nome. Qual é o seu?", started: "Essa partida já começou. Tente a próxima!", full: "Sala lotada: já tem 4 pessoas.", already: "A partida já começou.",
     hostStarts: "Quem criou a sala é que solta os gelecos.", need2: "Precisa de pelo menos 2 pessoas.", noGame: "Não há partida rolando.", notTurn: "Calma, ainda não é a sua vez!", notNow: "Isso não vale agora.",
     noColor: "Os gelecos dessa cor acabaram.", pickTable: "Escolha um geleco do meio da mesa.", pickNeighbor: "Peça a dica a alguém ao seu lado.", pickOwn: "Escolha um dos seus gelecos.",
@@ -69,7 +78,7 @@ const pt = {
 };
 
 const it = {
-  title: "Gelecos: scopri i tuoi 5 numeri", yourTurnTitle: "🟢 Tocca a te! · Gelecos", langLabel: "Lingua",
+  title: "Gelecos Top Secret: scopri i tuoi 5 numeri", yourTurnTitle: "🟢 Tocca a te! · Gelecos", langLabel: "Lingua",
   colors: ["verde", "rosa", "azzurro", "rosso", "arancione"],
   dots: (n) => `${n} ${n > 1 ? "puntini" : "puntino"}`,
   jellyBack: (c, n, d) => `Geleco ${c}, numero ${n}, ${d}`, jellyFront: (c) => `Geleco ${c}, numero nascosto`,
@@ -95,7 +104,7 @@ const it = {
   noTable: "Il centro del tavolo è vuoto.",
   left: "Ha lasciato", won: "Ha vinto!", wrong: "Ha sbagliato", wrongOut: "Errore, fuori!", playing: "Sta pensando…",
   crossed: "barrato", boxLabel: (i, c) => `Il tuo ${i}º geleco, ${c}: annota un’ipotesi`, crossSeen: "Barra tutto ciò che vedo", clear: "Cancella",
-  guessOne: (c) => `Che numero nasconde il ${c}?`, guessNone: "Non lo so ancora", cluesHere: "I tuoi indizi si attaccano qui",
+  guessOne: (c) => `Che numero nasconde il ${c}?`, guessNone: "Non lo so ancora", cluesHere: "Gli indizi di posto entrano nella fila. Quelli sui puntini si attaccano qui.",
   toastWrong: (p, me) => (me ? "Splash! Sei fuori da questa partita." : `${p} ha sbagliato ed è fuori!`), toastLeft: (p, me) => (me ? "Hai lasciato la partita." : `${p} ha lasciato la partita.`),
   logStart: (p, me) => (me ? "<b>Cominci tu!</b>" : `Comincia ${p}!`), logReveal: (p, me, n) => `${p} ${me ? "hai" : "ha"} girato il ${n}`,
   place: (s) => (s === 0 ? "prima del 1º geleco" : s === 5 ? "dopo il 5º geleco" : `tra il ${s}º e il ${s + 1}º`),
@@ -124,10 +133,18 @@ const it = {
     <h3>I gelecos</h3><p>Sono 60, da 1 a 60, in 5 colori, con 1, 2 o 3 puntini sulla schiena. Ne ricevi uno per colore, già dal più piccolo al più grande. Tutti vedono i tuoi numeri, tranne te.</p>${grid}
     <h3>Nel tuo turno</h3><ol><li><b>Punzecchia</b> un geleco della folla, del colore che vuoi. Il numero è una sorpresa! Va al centro del tavolo, che arriva a 6.</li>
     <li><b>Chiedi un indizio</b> a chi ti sta accanto, con uno dei 6:<br><b>Dove si incastra?</b> Il posto di quel numero nella tua fila.<br><b>Stessi puntini?</b> Se ha tanti puntini quanti uno dei tuoi.</li></ol>
-    <p>Il geleco usato si attacca accanto alla tua fila, visibile a tutti. La risposta è sempre giusta, perché la controlla il gioco.</p>
+    <p>Il geleco usato entra nella tua fila, proprio dove si incastra, o si attacca sotto il tuo, con = o ≠ sui puntini. La risposta è sempre giusta, perché la controlla il gioco.</p>
     <h3>Lo so</h3><p>In qualsiasi momento, anche fuori dal tuo turno, dichiara i 5 numeri. Tutti giusti: hai vinto! Un errore: ti sciogli, e gli altri continuano. Se resta una sola persona senza errori, vince lei.</p>
     <h3>Lavagnetta</h3><p>Tocca i numeri per barrare quelli che non possono essere tuoi, e tocca uno dei tuoi gelecos per annotare un’ipotesi. Ogni numero esiste una volta sola: tutto ciò che vedi si può barrare.</p>`,
+  botsTitle: "Manca gente? Chiama i bot!", botsNone: "Solo persone", botsTotal: (n) => `Tavolo da ${n}`, botsInfo: "Completano il tavolo e cedono il posto quando arriva qualcuno. Sono furbetti, ma ogni tanto si impappinano.", botReady: "Bip bop. Pronto!",
+  medals: {
+    brain: ["Cervello d’Oro", (n) => `Ha scoperto tutto in ${n} ${n === 1 ? "giro" : "giri"}`], pen: ["Uragano di Pennarello", (n) => `${n} ${n === 1 ? "numero eliminato" : "numeri eliminati"} sulla lavagnetta`],
+    pos: ["GPS di Gelatina", (n) => `Ha chiesto ${n} volte dove si incastra`], cmp: ["Detective dei Puntini", (n) => `Ha indagato sui puntini ${n} volte`], near: ["Per un Filo di Slime", (n) => `Ne ha indovinati ${n} su 5, poi splash`],
+    fast: ["Fulmine Gelatinoso", (t) => `Media di ${t} a mossa`], slow: ["Filosofo dello Slime", (t) => `Ha meditato ${t} in una sola mossa`], fan: [(c) => `Fan n. 1 del ${c}`, (n) => `Ne ha punzecchiati ${n} di quel colore`],
+  },
+  st: { time: "di partita", rounds: (n) => (n === 1 ? "giro" : "giri"), turns: (n) => (n === 1 ? "mossa" : "mosse"), medals: "Medaglie della partita", each: "Il dossier di ognuno", real: "Erano questi", guess: "Ha detto", got: "Ha pescato", pos: "posizione", cmp: "puntini", x: "cancellati", avg: "a mossa" },
   err: {
+    hostBots: "Solo chi ha creato la stanza chiama i bot.",
     name: "Ogni geleco ha un nome. Il tuo?", started: "Questa partita è già iniziata. Prova la prossima!", full: "Stanza piena: ci sono già 4 persone.", already: "La partita è già iniziata.",
     hostStarts: "I gelecos li libera chi ha creato la stanza.", need2: "Servono almeno 2 persone.", noGame: "Non c’è nessuna partita in corso.", notTurn: "Calma, non tocca ancora a te!", notNow: "Ora non si può.",
     noColor: "I gelecos di questo colore sono finiti.", pickTable: "Scegli un geleco al centro del tavolo.", pickNeighbor: "Chiedi l’indizio a chi ti sta accanto.", pickOwn: "Scegli uno dei tuoi gelecos.",
@@ -139,7 +156,7 @@ const it = {
 
 const nth = (i) => `${i}${["th", "st", "nd", "rd"][i] ?? "th"}`;
 const en = {
-  title: "Gelecos: crack your 5 numbers", yourTurnTitle: "🟢 Your turn! · Gelecos", langLabel: "Language",
+  title: "Gelecos Top Secret: crack your 5 numbers", yourTurnTitle: "🟢 Your turn! · Gelecos", langLabel: "Language",
   colors: ["green", "pink", "blue", "red", "orange"],
   dots: (n) => `${n} ${n > 1 ? "dots" : "dot"}`,
   jellyBack: (c, n, d) => `${c} geleco, number ${n}, ${d}`, jellyFront: (c) => `${c} geleco, hidden number`,
@@ -165,7 +182,7 @@ const en = {
   noTable: "The middle of the table is empty.",
   left: "Slipped away", won: "Winner!", wrong: "Wrong guess", wrongOut: "Wrong guess, melted", playing: "Thinking…",
   crossed: "crossed out", boxLabel: (i, c) => `Your ${nth(i)} geleco, ${c}: note a guess`, crossSeen: "Cross out all I can see", clear: "Clear",
-  guessOne: (c) => `What number is ${c} hiding?`, guessNone: "No idea yet", cluesHere: "Your clues stick here",
+  guessOne: (c) => `What number is ${c} hiding?`, guessNone: "No idea yet", cluesHere: "Position clues join the row. Dot clues stick here.",
   toastWrong: (p, me) => (me ? "Splat! You melted. You’re out of this one." : `${p} guessed wrong and melted!`), toastLeft: (p, me) => (me ? "You left the game." : `${p} slipped away.`),
   logStart: (p, me) => `${p} ${me ? "go" : "goes"} first!`, logReveal: (p, me, n) => `${p} flipped ${n}`,
   place: (s) => (s === 0 ? "before the 1st geleco" : s === 5 ? "after the 5th geleco" : `between the ${nth(s)} and ${nth(s + 1)}`),
@@ -194,10 +211,18 @@ const en = {
     <h3>The gelecos</h3><p>There are 60, numbered 1 to 60, in 5 colours, with 1 to 3 dots on their backs. You get one of each colour, already smallest to largest. Everyone sees your numbers, except you.</p>${grid}
     <h3>On your turn</h3><ol><li><b>Poke</b> a geleco in the crowd, in any colour. The number is a surprise! It joins the middle of the table, making 6.</li>
     <li><b>Ask for a clue</b> from a player next to you, using one of the 6:<br><b>Where does it fit?</b> That number’s spot in your row.<br><b>Same dots?</b> Whether it has as many dots as one of yours.</li></ol>
-    <p>The geleco you used sticks by your row for everyone to see. Answers are always right, because the game checks them.</p>
+    <p>The geleco you used joins your row right where it fits, or sticks under yours with = or ≠ on the dots. Answers are always right, because the game checks them.</p>
     <h3>I know</h3><p>At any time, even when it isn’t your turn, declare your 5 numbers. All correct and you win! One mistake and you melt, while the others play on. If only one player is left without a mistake, that player wins.</p>
     <h3>Board</h3><p>Tap numbers to cross out the ones that can’t be yours, and tap one of your gelecos to note a guess. Each number exists only once, so anything you can see can be crossed out.</p>`,
+  botsTitle: "Short on friends? Call the bots!", botsNone: "People only", botsTotal: (n) => `Table of ${n}`, botsInfo: "They fill the table and give up their seat when someone joins. Clever-ish, but they mess up too.", botReady: "Beep boop. Ready!",
+  medals: {
+    brain: ["Golden Brain", (n) => `Cracked it in ${n} ${n === 1 ? "round" : "rounds"}`], pen: ["Marker Hurricane", (n) => `${n} ${n === 1 ? "number" : "numbers"} wiped off the board`],
+    pos: ["Slime GPS", (n) => `Asked where it fits ${n}x`], cmp: ["Dot Detective", (n) => `Investigated dots ${n}x`], near: ["Hanging by a Slime", (n) => `Got ${n} out of 5, then melted`],
+    fast: ["Jelly Lightning", (t) => `${t} per move on average`], slow: ["Slime Philosopher", (t) => `Pondered ${t} over a single move`], fan: [(c) => `Number 1 ${c} fan`, (n) => `Poked ${n} of that colour`],
+  },
+  st: { time: "of play", rounds: (n) => (n === 1 ? "round" : "rounds"), turns: (n) => (n === 1 ? "move" : "moves"), medals: "Match medals", each: "Everyone’s file", real: "The real ones", guess: "Guessed", got: "Poked", pos: "position", cmp: "dots", x: "crossed", avg: "per move" },
   err: {
+    hostBots: "Only the room’s creator can call the bots.",
     name: "Every geleco has a name. What’s yours?", started: "This game has already started. Catch the next one!", full: "Room full: there are already 4 players.", already: "The game has already started.",
     hostStarts: "Whoever created the room releases the gelecos.", need2: "You need at least 2 players.", noGame: "There’s no game on.", notTurn: "Easy! It isn’t your turn yet.", notNow: "You can’t do that right now.",
     noColor: "No gelecos of that colour left.", pickTable: "Choose a geleco from the middle of the table.", pickNeighbor: "Ask a player next to you.", pickOwn: "Choose one of your gelecos.",

@@ -126,13 +126,13 @@ export class Crowd {
   /** Forma do corpo neste instante; vale para o 3D e para o desenho 2D. */
   pose(g, now, look) {
     const w = this.width(g), t = now + g.seed, grow = g.pop < 1 ? 1 - Math.cos(g.pop * 7.5) * Math.exp(-g.pop * 5) : 1, W = w * Math.max(0.01, grow);
-    const tall = Math.max(0.6, 1 + g.s + Math.sin(t * 3.1) * 0.022), dx = look ? clamp((look.x - g.x) / 90, -1, 1) : Math.sin(t * 0.9), dy = look ? clamp((g.y - w * 0.5 - look.y) / 90, -1, 1) : Math.sin(t * 0.55) * 0.6;
+    const tall = Math.max(0.6, 1 + g.s + Math.sin(t * 3.1) * 0.022), dx = look ? clamp((look.x - g.x) / 90, -1, 1) : 0;
     return {
       c: g.c, x: g.x - W / 2, y: g.y - g.z - W * 1.04, w: W, ground: g.y,
       tall, wide: Math.min(1.42, 1 / Math.sqrt(tall)), lean: g.l + Math.sin(t * 2.3) * 0.16, phase: t * 2,
-      turn: g.turn + (g.spin && g.state === "air" ? g.spin * Math.min(1, g.flown / g.air) * Math.PI * 2 : 0),
+      turn: g.turn * (look ? 0.4 : 1) + dx * 0.55 + (g.spin && g.state === "air" ? g.spin * Math.min(1, g.flown / g.air) * Math.PI * 2 : 0),
       goo: [g.goo, t * 9, g.sag, 0.008], // o último é o "motorzinho", sempre ligado
-      blink: (t * 0.29) % 1 > 0.965 ? 0.1 : 1, look: [dx * 2.4, dy * 1.8],
+      blink: (t * 0.29) % 1 > 0.965 ? 0.1 : 1,
     };
   }
 }
