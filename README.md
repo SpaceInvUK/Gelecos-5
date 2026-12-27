@@ -75,6 +75,7 @@ O Netlify Server está em Acesso Antecipado, com lançamento geral marcado para 
 - Na Netlify, cada jogada é gravada no Netlify Blobs antes de aparecer. Quem cai volta ao mesmo lugar abrindo o link no mesmo aparelho.
 - Salas são apagadas depois de 24 horas sem uso, quando alguém cria uma nova.
 - A prancheta fica só no aparelho de cada um.
+- Depois do primeiro estado, o servidor manda só o que mudou (`public/sync.js`): cerca de 5 KB por minuto numa sala de 4.
 
 Para desenvolver: `npm install`, `npm test`, `npm run dev`.
 

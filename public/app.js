@@ -3,6 +3,7 @@ import { candidates } from "./deduce.js";
 import { ITEMS, PLAY_POINTS, WALLS, WIN_POINTS, cleanLook, nextPrize, pointsOf, unlocked } from "./gear.js";
 import { chip, colorOf, dotsOf, jelly } from "./jelly.js";
 import { scribble, setMuted, tune, voice } from "./sound.js";
+import { merge } from "./sync.js";
 import { TurnScreen } from "./turn.js";
 import qrcode from "./vendor/qrcode.js";
 
@@ -38,7 +39,7 @@ function setStats({ wins, games, pass }) {
   return ITEMS.filter((item) => unlocked(item, pointsOf(stats)) && !unlocked(item, had));
 }
 const lang = () => document.documentElement.lang.slice(0, 2);
-const identity = () => ({ profile: store.get("chave"), pass: store.get("passe"), look });
+const identity = () => ({ profile: store.get("chave"), pass: store.get("passe"), look, slim: true });
 
 // Segue o idioma do aparelho; a escolha manual, se houver, tem prioridade.
 function setLang(lang) {
@@ -138,8 +139,10 @@ document.addEventListener("visibilitychange", () => {
 });
 addEventListener("online", () => { if (wanted && !ws) wake(); });
 
+let base; // último estado completo recebido nesta conexão
 function receive(msg) {
   if (msg.t === "hello") {
+    base = undefined;
     code = msg.code;
     store.set(`sala:${code}`, wanted.token);
     store.set("ultima", code);
@@ -160,7 +163,7 @@ function receive(msg) {
     }
     if (dlg.open && dlg.dataset.kind === "fim") put("#endprize", prizeBar());
   } else if (msg.t === "state") {
-    update(msg.s);
+    update(base = merge(base, msg.d));
   } else if (msg.t === "bye") {
     goHome();
   } else if (msg.t === "err") {
