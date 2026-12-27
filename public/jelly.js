@@ -51,6 +51,24 @@ export function jelly(c, n, { cls = "", label, gear, mini = false } = {}) {
   return `<span class="jelly ${cls}" style="--d:-${(seed / 10).toFixed(1)}s"><span class="hop"><span class="bod"><svg viewBox="0 0 100 114" ${name ? `role="img" aria-label="${name}"` : 'aria-hidden="true"'}><image href="img/geleco${c}.webp" width="100" height="114"/>${inside}${wear(gear, c, Boolean(n))}</svg></span></span></span>`;
 }
 
+/** Só o rosto, sem as caixas animadas, para compor outros desenhos SVG (100 x 114). */
+export const face = (c) => `<image href="img/geleco${c}.webp" width="100" height="114"/>${EYES[c]}${MOUTHS[c]}`;
+const small = (n, y, extra = "") => `<image href="img/geleco${colorOf(n)}.webp" width="100" height="114"/><g transform="translate(50 32) scale(.62) translate(-50 -54)">${EYES[colorOf(n)]}</g><text class="num big" x="50" y="${y}">${n}</text>${extra}`;
+/** Dica de lugar em 46 x 53: olhinhos, número e pontinhos. */
+export const guest = (n) => `<g transform="scale(.46)">${small(n, 84, dots(n, 95, 8.5, 22))}</g>`;
+/** Dica de pontinhos em 52 x 66: a carinha de quem ajudou e, na tarja, = ou ≠ com os pontinhos dele. */
+export const verdict = ({ n, same }) => {
+  const d = dotsOf(n), start = 34 - (d - 1) * 5;
+  return `<g transform="translate(3 -1) scale(.46)">${small(n, 94)}</g>
+    <rect x="1" y="48" width="50" height="17" rx="6" fill="${same ? "#17783a" : "#c01f2f"}"/><path d="${same ? "M6 54h10M6 59.500h10" : "M6 54h10M6 59.500h10M14 50.500L8 63"}" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>${Array.from({ length: d }, (_, i) => `<circle cx="${start + i * 10}" cy="56.5" r="3.8" fill="#fff"/>`).join("")}`;
+};
+/** A mesma dica deitada, em 62 x 25, para quando há muitas: só número, = ou ≠ e pontinhos. */
+export const brief = ({ n, same }) => {
+  const d = dotsOf(n), ink = same ? "#17783a" : "#c01f2f";
+  return `<rect x="1.5" y="1.5" width="59" height="22" rx="6" fill="${ink}"/><rect class="tint c${colorOf(n)}" x="1.5" y="1.5" width="31" height="22" rx="6" stroke="${ink}" stroke-width="1.6"/><text class="mini" x="17" y="19.5">${n}</text>
+    <path d="${same ? "M38 7h9M38 11h9" : "M38 7h9M38 11h9M45.5 3.500l-6 11"}" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>${Array.from({ length: d }, (_, i) => `<circle cx="${46.5 + (i - (d - 1) / 2) * 8}" cy="18.5" r="2.9" fill="#fff"/>`).join("")}`;
+};
+
 /** Pontinhos grandes, para ler de relance. */
 export const pips = (n) => `<i class="pips" aria-hidden="true">${"<u></u>".repeat(dotsOf(n))}</i>`;
 

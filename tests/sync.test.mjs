@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { act, addPlayer, newRoom, viewFor } from "../lib/game.mjs";
+import { act, addPlayer, expire, newRoom, viewFor } from "../lib/game.mjs";
 import { merge, pack } from "../public/sync.js";
 
 test("mandar só o que mudou reconstrói sempre o mesmo estado, gastando bem menos", () => {
@@ -19,6 +19,7 @@ test("mandar só o que mudou reconstrói sempre o mesmo estado, gastando bem men
   for (let i = 0; i < 4; i++) { ids[i] = addPlayer(room, `token-${i}-abcdefgh`, `P${i}`).id; sync(); }
   for (let game = 0; game < 2; game++) {
     act(room, ids[0], "start", {}, ctx); sync();
+    while (room.phase === "pick") { expire(room, { now: 1e9 }); room.due &&= 1; sync(); }
     while (room.phase === "play") {
       const id = room.players[room.turn].id, view = viewFor(room, id, ctx);
       if (room.step === "final") {

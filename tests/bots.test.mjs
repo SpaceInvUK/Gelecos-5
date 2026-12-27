@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { beliefs, decide } from "../lib/bots.mjs";
 import { Diary, summarize } from "../lib/diary.mjs";
+import { deal } from "./deal.mjs";
 import { act, addPlayer, joinable, newRoom, people, viewFor } from "../lib/game.mjs";
 
 const ctx = { isOnline: () => true };
@@ -34,6 +35,7 @@ test("bots jogam até o fim, erram às vezes e nunca usam o que não veem", () =
   for (let g = 0; g < 60; g++) {
     const room = table(3, g * 31 + 1);
     act(room, 1, "start", {}, ctx);
+    deal(room);
     for (let k = 0; room.phase === "play" && k < 400; k++) {
       const p = room.step === "final" ? room.players.find((q) => !q.out) : room.players[room.turn];
       // Trocar em segredo os números do bot não muda o que ele pensa: ele só enxerga cores e dicas.
@@ -54,7 +56,7 @@ test("bots jogam até o fim, erram às vezes e nunca usam o que não veem", () =
 test("contas da partida só aparecem no final, e o diário guarda jogadas sem dizer de quem", () => {
   const room = table(2);
   act(room, 1, "start", {}, { ...ctx, now: 1000 });
-  room.turn = 0;
+  deal(room, 1, 1000);
   assert.equal(viewFor(room, 1, ctx).players[0].tally, undefined);
   act(room, 1, "reveal", { color: 0 }, ctx);
   act(room, 1, "ask", { n: room.table[0], kind: "pos", by: 2 }, { ...ctx, now: 21_000 });

@@ -1,14 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { act, addPlayer, colorOf, dotsOf, neighborsOf, newRoom, viewFor } from "../lib/game.mjs";
+import { TIMES, act, addPlayer, colorOf, dotsOf, expire, missing, neighborsOf, newRoom, viewFor } from "../lib/game.mjs";
+import { deal } from "./deal.mjs";
 
 const ctx = { isOnline: () => true, canSkip: false };
 const go = (room, p, a, args = {}, c = ctx) => act(room, p.id, a, args, c);
 function table(n) {
   const room = newRoom("TEST", 0);
   const ps = Array.from({ length: n }, (_, i) => addPlayer(room, `t${i}`, `P${i}`));
-  room.starterId = ps[0].id;
   go(room, ps[0], "start");
+  deal(room, ps[0].id);
   return { room, ps };
 }
 const wrong = (p) => { const g = [...p.tiles]; g[0] = g[0] > 1 ? g[0] - 1 : g[1] > 2 ? 2 : (g[4] = g[4] < 60 ? g[4] + 1 : 59, 1); return g; };
@@ -120,4 +121,62 @@ test("a partida chega ao fim da reserva sem travar", () => {
     go(room, room.players[0], "declare", { nums: room.players[0].tiles });
     assert.equal(room.phase, "over");
   }
+});
+
+test("preparação: roleta, 5 do meio, 5 de cada pessoa e roleta", () => {
+  const room = newRoom("TEST", 0), ps = ["a", "b", "c"].map((t) => addPlayer(room, t, t)), at = (now) => ({ ...ctx, now });
+  go(room, ps[0], "start", {}, at(1000));
+  assert.deepEqual([room.phase, room.step, room.due], ["pick", "wheel1", 1000 + TIMES.wheel]);
+  assert.throws(() => go(room, ps[0], "choose", { color: 0 }), /notNow/);
+  assert.equal(expire(room, { now: 1000 }), false);
+  expire(room, { now: 10_000 });
+  assert.equal(room.step, "middle");
+  const picker = ps.find((p) => p.id === room.pickerId), other = ps.find((p) => p !== picker);
+  assert.throws(() => go(room, other, "choose", { color: 0 }), /notNow/);
+  for (const c of [3, 1, 0, 4]) go(room, picker, "choose", { color: c }, at(11_000));
+  assert.throws(() => go(room, picker, "choose", { color: 3 }), /notNow/, "um de cada cor");
+  go(room, picker, "choose", { color: 2 }, at(11_000));
+  assert.deepEqual([room.step, room.table.length, room.due], ["own", 5, 11_000 + TIMES.draft + TIMES.air]);
+  for (const c of [4, 2]) go(room, ps[1], "choose", { color: c }, at(12_000));
+  assert.throws(() => go(room, ps[1], "choose", { color: 4 }), /notNow/);
+  const mine = viewFor(room, ps[1].id, ctx).players[1].tiles, seen = viewFor(room, ps[0].id, ctx).players[1].tiles;
+  assert.ok(mine.length === 2 && mine.every((t) => t.n === undefined), "quem escolhe não vê o número");
+  assert.ok(seen.every((t) => t.n));
+  expire(room, { now: 50_000 }); // o tempo acabou: o computador completa
+  for (const p of ps) {
+    assert.equal(new Set(p.tiles.map(colorOf)).size, 5);
+    assert.deepEqual([...p.tiles].sort((a, b) => a - b), p.tiles);
+  }
+  assert.deepEqual([room.step, room.spin.to], ["wheel2", ps[room.turn].id]);
+  expire(room, { now: 90_000 });
+  assert.deepEqual([room.phase, room.step, room.startedAt], ["play", "reveal", 90_000]);
+  assert.equal(new Set([...room.table, ...room.supply.flat(), ...ps.flatMap((p) => p.tiles)]).size, 60);
+});
+
+test("quem não escolhe em 15 segundos ganha um geleco do computador; na dica não há prazo", () => {
+  const { room, ps } = table(2);
+  assert.equal(expire(room, { now: room.due - 1 }), false);
+  assert.equal(expire(room, { now: room.due }), undefined);
+  assert.deepEqual([room.step, room.table.length, room.due, room.log.at(-1).auto], ["ask", 6, 0, true]);
+  assert.equal(expire(room, { now: Date.now() + 1e9 }), false);
+  assert.equal(room.players[room.turn], ps[0]);
+});
+
+test("sair no meio da preparação não trava ninguém", () => {
+  for (const step of ["wheel1", "middle", "own", "wheel2"]) for (let k = 0; k < 6; k++) {
+    const room = newRoom("TEST", 0), ps = ["a", "b", "c"].map((t) => addPlayer(room, t, t));
+    go(room, ps[0], "start");
+    while (room.step !== step) expire(room, { now: Infinity });
+    go(room, ps.find((p) => p.id === (room.spin?.to ?? room.pickerId)), "leave");
+    if (step === "own") for (const p of ps) for (const c of missing(room, p)) go(room, p, "choose", { color: c });
+    deal(room);
+    assert.equal(room.phase, "play");
+    assert.equal(room.players[room.turn].left, false);
+    go(room, ps.find((p) => !p.left), "leave");
+    assert.equal(room.phase, "over");
+  }
+  const room = newRoom("TEST", 0), ps = ["a", "b"].map((t) => addPlayer(room, t, t));
+  go(room, ps[0], "start");
+  go(room, ps[0], "leave");
+  assert.deepEqual([room.phase, room.winnerId, ps[1].tiles.length, viewFor(room, ps[1].id, ctx).ms], ["over", ps[1].id, 5, 0]);
 });

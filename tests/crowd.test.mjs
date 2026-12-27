@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Crowd } from "../public/crowd.js";
 
-const count = (crowd) => [0, 1, 2, 3, 4].map((c) => crowd.list.filter((g) => g.c === c).length);
+const count = (crowd) => [0, 1, 2, 3, 4].map((c) => crowd.list.filter((g) => g.c === c && !g.gone).length);
 
 test("a multidão tem exatamente os gelecos que restam, e ninguém some da tela", () => {
   const crowd = new Crowd(), area = { x: 10, y: 120, w: 370, h: 560 };

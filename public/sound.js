@@ -106,3 +106,7 @@ export function tune(kind) {
     syllable([330, 318, 335, 300, 320, 262, 240], 0.74, 1.3, 0.13, { type: "sawtooth", wob: 0.03, rate: 6, open: [500, 1300, 500, 1100, 400] });
   }
 }
+/** Estalo da roleta: mais grave conforme ela para. */
+export const tick = (t) => { if (ready("estalo", 0.045)) note(1150 - 500 * t, 0, 0.035, 0.05 + 0.05 * t, "square"); };
+/** Relógio nos últimos segundos, bem baixinho. */
+export const tock = (left) => { if (ready("relogio", 0.5)) note(left % 2 ? 880 : 740, 0, 0.07, 0.05, "triangle"); };

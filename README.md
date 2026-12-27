@@ -1,4 +1,4 @@
-# Gelecos Top Secret
+# Gelecos
 
 Jogo de dedução online para 2 a 4 pessoas. Cada um tem 5 bonequinhos de gelatina com números nas costas:
 todo mundo vê os seus, menos você. Roda no navegador do celular ou do computador, sem instalar nada.
@@ -13,11 +13,15 @@ Português, italiano e inglês. Cada aparelho segue o próprio idioma, mesmo com
 - **Perfil antes da sala**: nome, avatar, acessórios e fundo do perfil. O fundo também decora a área da pessoa na partida.
 - **Salas privadas e públicas**: a privada só abre com código ou QR code. A pública aparece na lista do site inteiro,
   que mostra apenas quantas pessoas há (2/4), sem nomes. Quem fica 90 segundos desconectado antes da partida libera o lugar.
+- **Preparação**: uma roleta sorteia quem pega as 5 do meio; depois todos pegam os seus 5 ao mesmo tempo, um de cada cor,
+  em 30 segundos; outra roleta diz quem começa. O resultado vem do servidor, e todos os aparelhos giram igual.
+- **Relógio**: 30 segundos para pegar os 5 e 15 para o geleco da vez. Depois disso o computador escolhe. Na dica não há
+  prazo. Os tempos ficam em `TIMES`, em `lib/game.mjs`.
 - **Sua vez**: o meio da mesa acende, o celular vibra uma vez (o iPhone não oferece isso a sites) e a multidão invade a
   tela, com exatamente um boneco para cada geleco que ainda resta. Sem WebGL, usa a versão 2D; com "reduzir movimento"
   ligado no aparelho, quase não há animação.
 - **Board** em um quadro só: seus 5 gelecos do menor para o maior e, entre eles, os que já contaram onde encaixam. O palpite
-  fica na tábua, sob os pés de cada um; embaixo, as respostas sobre pontinhos (= ou ≠). Depois, os 60 números.
+  fica na tábua, sob os pés de cada um; embaixo, as respostas sobre pontinhos (= ou ≠), que encolhem para caber sempre no mesmo espaço. Depois, os 60 números.
 - **Bots** completam a mesa para 2, 3 ou 4, até para quem joga sozinho, e cedem o lugar quando chega alguém.
 - **Fim de partida** com medalhas, tempo, rodadas, peças reais, chutes e números de cada pessoa.
 - **Sons** feitos na hora pelo navegador, sem arquivos de áudio, com botão para desligar em todas as telas.
@@ -40,6 +44,16 @@ reinicia. Limpar os dados do navegador ou trocar de aparelho recomeça do zero. 
 - Na mesa, o desenho de cada geleco é parado; só as caixas em volta se movem, e a placa de vídeo cuida disso.
 - O que está fora da tela, ou atrás da multidão, fica pausado.
 - A qualidade se ajusta sozinha: se os quadros atrasam, a resolução cai, os enfeites param e, por fim, limita a 30 por segundo.
+
+## Se a placa de vídeo falhar
+
+A multidão nunca pode ficar vazia (`public/turn.js`):
+
+- O jogo confere de tempos em tempos se o 3D pintou alguma coisa. Se não pintou, deu erro ou o celular tomou a placa de
+  vídeo, segue em 2D no mesmo instante, e o aparelho fica 3 dias sem 3D.
+- Se o navegador travou com a multidão 3D aberta, a visita seguinte já começa em 2D.
+- Se nem o 2D desenhar, aparecem botões comuns. No menu dá para ligar o modo simples ou voltar ao 3D.
+- `public/boot.js` cobre navegadores antigos e mostra um aviso se o jogo não abrir.
 
 ## Bots e dados de jogo
 
@@ -90,6 +104,8 @@ O Netlify Server está em Acesso Antecipado, com lançamento geral marcado para 
 | Tela do turno e física da multidão | `public/turn.js`, `public/crowd.js` |
 | Sons | `public/sound.js` |
 | Medalhas e estatísticas | `public/stats.js` |
+| Roletas | `public/wheel.js` |
+| Proteção para navegador antigo | `public/boot.js` |
 | Papéis de parede e acessórios | `public/gear.js` |
 | Deduções do modo Rookie | `public/deduce.js` |
 | Imagens geradas do modelo 3D | `tools/gerar-imagens.mjs` |

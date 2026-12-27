@@ -39,7 +39,7 @@ export function endStats(S) {
   const fact = (value, name) => `<div><b>${value}</b><small>${name}</small></div>`;
   return `<div class="facts">${fact(clock(S.ms), T.st.time)}${fact(rounds, T.st.rounds(rounds))}${fact(turns, T.st.turns(turns))}</div>
     <h3>${T.st.medals}</h3><ul class="medals">${medals(S).map((m) => `<li><i aria-hidden="true">${m.icon}</i><span><b>${m.title}</b><strong>${m.who}</strong><small>${m.text}</small></span></li>`).join("")}</ul>
-    <h3>${T.st.each}</h3>${all.toSorted((a, b) => (b.id === S.winnerId) - (a.id === S.winnerId)).map((p) => `<section class="sheet"><h4>${p.id === S.winnerId ? "🏆 " : ""}${p.id === S.me ? T.you : esc(p.name)}${p.bot ? " 🤖" : ""}</h4>
+    <h3>${T.st.each}</h3>${[...all].sort((a, b) => (b.id === S.winnerId) - (a.id === S.winnerId)).map((p) => `<section class="sheet"><h4>${p.id === S.winnerId ? "🏆 " : ""}${p.id === S.me ? T.you : esc(p.name)}${p.bot ? " 🤖" : ""}</h4>
       <p><small>${T.st.real}</small><span>${p.tiles.map((t) => chip(t.n)).join("")}</span></p>
       ${p.guess && p.id !== S.winnerId ? `<p><small>${T.st.guess}</small><span>${p.guess.map((n, i) => chip(n, "", n === p.tiles[i].n ? "" : "miss")).join("")}</span></p>` : ""}
       ${p.tally.got.length ? `<p><small>${T.st.got}</small><span class="tiny">${p.tally.got.map((n) => chip(n)).join("")}</span></p>` : ""}

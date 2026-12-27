@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { deal } from "./deal.mjs";
 import { act, addPlayer, newRoom, viewFor } from "../lib/game.mjs";
 import { readPass, signPass } from "../lib/pass.mjs";
 import { ITEMS, cleanLook, nextPrize, pointsOf } from "../public/gear.js";
@@ -50,6 +51,7 @@ test("o selo Rookie não sai no meio da partida, mas sai na próxima", () => {
   const a = addPlayer(room, "a", "Ana", { look: { rookie: true } });
   addPlayer(room, "b", "Bia");
   act(room, a.id, "start", {}, ctx);
+  deal(room);
   act(room, a.id, "look", { look: { rookie: false, avatar: 2 } }, ctx);
   assert.equal(a.look.rookie, true);
   assert.equal(a.look.avatar, 2);
@@ -80,6 +82,7 @@ test("a ajuda Rookie elimina tudo o que é impossível e nunca o número certo",
     const room = newRoom("TEST", 0), n = 2 + (round % 3);
     for (let i = 0; i < n; i++) addPlayer(room, `t${i}`, `P${i}`);
     act(room, 1, "start", {}, ctx);
+    deal(room);
     for (let turn = 0; turn < 26 && room.step !== "final"; turn++) {
       const p = room.players[room.turn];
       if (room.step === "reveal") act(room, p.id, "reveal", { color: room.supply.findIndex((s) => s.length) }, ctx);

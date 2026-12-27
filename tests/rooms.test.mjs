@@ -8,7 +8,7 @@ import { memoryStore } from "../lib/stores.mjs";
 
 const open = [];
 async function boot(store = memoryStore(), opts = {}) {
-  const rooms = new Rooms(store, opts);
+  const rooms = new Rooms(store, { times: { wheel: 5, draft: 5, air: 0 }, ...opts });
   const server = createGameServer(rooms).listen(0);
   await once(server, "listening");
   open.push(() => { rooms.shutdown(); server.closeAllConnections(); server.close(); });
@@ -165,4 +165,21 @@ test("a lista mostra só salas públicas esperando gente, sem nomes", async () =
   await b.act("start");
   await b.state((s) => s.phase === "play");
   assert.deepEqual(await list(), [], "partida em andamento não aparece");
+});
+
+test("a preparação anda sozinha pela rede, com bots, e o relógio joga por quem dorme", async () => {
+  const { url } = await boot(memoryStore(), { botPace: 0.01, times: { wheel: 40, draft: 400, turn: 60, air: 0 } });
+  const a = new Client(url, "ana");
+  await a.send({ t: "create", name: "Ana" });
+  await a.act("bots", { total: 4 });
+  await a.state((s) => s.players.length === 4);
+  await a.act("start");
+  assert.ok((await a.state((s) => s.step === "wheel1")).spin.to);
+  await a.state((s) => s.step === "own");
+  await a.act("choose", { color: 2 });
+  const s = await a.state((x) => x.phase === "play");
+  assert.ok(s.players.every((p) => p.tiles.length === 5) && s.table.length === 5);
+  assert.ok(s.players.find((p) => p.id === s.me).tiles.every((t) => t.n === undefined));
+  const late = await a.state((x) => x.turnId === x.me && x.step === "ask");
+  assert.equal(late.log.findLast((e) => e.t === "reveal").auto, true);
 });

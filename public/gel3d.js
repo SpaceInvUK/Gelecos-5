@@ -164,14 +164,20 @@ x=x*b.x+b.w*20.*sin(h*3.6-c.x*.9)*h+b.y*h*h*14.+sin(h*4.+b.z)*1.1*h*step(.001,ab
 vec2 q=vec2(a.x+x*a.z,a.y-y*a.w*a.z);
 gl_Position=vec4(q.x/view.x*2.-1.,1.-q.y/view.y*2.,0.,1.);
 U=vec4(at(c.z,g),at(c.w,g));D=d;G=g*2.-1.;}`;
-const QFS = `precision mediump float;varying vec4 U;varying vec4 D;varying vec2 G;uniform sampler2D num;uniform float slice;
+// Placas de vídeo simples arredondam demais em precisão média: a foto sairia borrada ou trocada.
+const QFS = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec4 U;varying vec4 D;varying vec2 G;uniform sampler2D num;uniform float slice;
 void main(){if(D.y<0.){float r=1.-dot(G,G);gl_FragColor=vec4(.06,.03,.14,1.)*max(0.,r)*-D.y;return;}
 if(D.y>1.5){float r=max(0.,1.-length(G));gl_FragColor=vec4(1.,.95,.62,.0)*r*r*(D.y-2.);return;}
 // Entre duas fotos, cada uma desliza conforme a curva do corpo: o rosto gira de verdade, sem fantasma.
 float x=G.x*50./37.,y=(G.y*57.+47.)/84.,s=slice*.33*.2618*sqrt(max(0.,1.-x*x-y*y*y*y));
 vec4 t=mix(texture2D(num,U.xy-vec2(s*D.x,0.)),texture2D(num,U.zw+vec2(s*(1.-D.x),0.)),D.x);gl_FragColor=vec4(t.rgb*D.z,t.a)*D.y;}`;
 const ANGLES = 24, FRONT = 7; // fotos em volta toda, e 7 de olhos fechados para piscar
-const COLS = 14, ROWS = 12, CELLS = SKIN.length * (ANGLES + FRONT), FLOATS = 16, MOST = 100;
+const COLS = 14, ROWS = 12, CELLS = SKIN.length * (ANGLES + FRONT), FLOATS = 16, MOST = 170;
 const GX = 5, GY = 9; // divisões da malha
 
 /** Número e pontinhos desenhados nas costas. */
@@ -190,13 +196,15 @@ function label(n, dots) {
 export function createStage(canvas, { face = true, keep = false, solo = false } = {}) {
   // Sem antialias do navegador (caro em tela cheia): as fotos já saem suaves. `solo` é só para gerar imagens.
   const gl = canvas.getContext("webgl", { antialias: solo, depth: solo, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: keep, powerPreference: "default" });
-  if (!gl) return null;
+  if (!gl || gl.isContextLost()) return null;
   const link = (vs, fs, names) => {
     const prog = gl.createProgram();
     for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
       const s = gl.createShader(type);
       gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(prog, s);
     }
+    // Alguns celulares não desenham nada se o atributo 0 mudar por geleco: ele fica sempre com a malha.
+    gl.bindAttribLocation(prog, 0, vs === QVS ? "g" : "p");
     gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) || "shader");
     return { prog, u: Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(prog, n)])), a: (n) => gl.getAttribLocation(prog, n) };
@@ -305,14 +313,16 @@ export function createStage(canvas, { face = true, keep = false, solo = false } 
     get ready() { return Boolean(atlas?.done); },
     maxDpr: 2,
     /** Tira as fotos aos poucos, sem prender a tela. `size` = lado do atlas em pixels. */
-    async bake(size, pause) {
-      const top = gl.getParameter(gl.MAX_TEXTURE_SIZE), side = Math.min(size, top), cw = Math.floor(side / COLS), ch = Math.min(Math.floor(side / ROWS), Math.floor(cw * 1.14)), lens = Math.min(1536, top);
+    async bake(size, pause, lens = 1536) {
+      const top = gl.getParameter(gl.MAX_TEXTURE_SIZE), side = Math.min(size, top), cw = Math.floor(side / COLS), ch = Math.min(Math.floor(side / ROWS), Math.floor(cw * 1.14));
+      lens = Math.min(lens, top);
       atlas = { tex: texture(side, side), cell: [COLS, cw / side, ch / side], done: false };
       atlas.fb = target(atlas.tex);
       wipe(COLOR);
       booth = { side: lens, tex: texture(lens, lens) };
       booth.fb = target(booth.tex, true, lens, lens);
       if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error("framebuffer");
+      if (gl.getError() === gl.OUT_OF_MEMORY) throw new Error("memória de vídeo");
       for (let i = 0; i < CELLS; i++) {
         const c = Math.floor(i / (ANGLES + FRONT)), k = i % (ANGLES + FRONT), shut = k >= ANGLES, turn = ((shut ? k - ANGLES - (FRONT >> 1) : k) / ANGLES) * Math.PI * 2;
         pose3d({ c, turn, blink: shut ? 0.1 : 1 }, cw * 2, ch * 2, 100, 114, 10);
@@ -362,6 +372,15 @@ export function createStage(canvas, { face = true, keep = false, solo = false } 
       // Malha de 100 x 114 com pés em 10 esticada para cobrir o quadro de 150 x 150 com pés em 15.
       add(p.x + 50 * s, p.y + 104 * s + 15 * s - 10 * s * (150 / 114), s, 150 / 114, 1.5, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0);
       flush(booth.tex, this.w, this.h, [1, px / booth.side, px / booth.side]);
+    },
+    /** Confere a tela logo depois de pintar: verdadeiro se não há nada desenhado em nenhum destes pontos. */
+    blank(points) {
+      const px = new Uint8Array(4);
+      this.view();
+      return points.every(([x, y]) => {
+        gl.readPixels(Math.round(x * this.dpr), Math.round((this.h - y) * this.dpr), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        return !px[3];
+      });
     },
     view() { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); },
     /** Um modelo 3D direto na tela (usado para gerar as imagens da mesa). */

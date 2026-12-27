@@ -1,7 +1,7 @@
 // Idiomas do jogo. Cada aparelho usa o seu, mesmo com todos na mesma sala.
-export const NAME = "Gelecos Top Secret"; // igual em todos os idiomas
+export const NAME = "Gelecos"; // igual em todos os idiomas
 const pt = {
-  title: "Gelecos Top Secret: descubra os seus 5 números", yourTurnTitle: "🟢 Sua vez! · Gelecos", langLabel: "Idioma",
+  title: "Gelecos: descubra os seus 5 números", yourTurnTitle: "🟢 Sua vez! · Gelecos", langLabel: "Idioma",
   colors: ["verde", "rosa", "azul", "vermelho", "laranja"],
   dots: (n) => `${n} ${n > 1 ? "pontinhos" : "pontinho"}`,
   jellyBack: (c, n, d) => `Geleco ${c}, número ${n}, ${d}`, jellyFront: (c) => `Geleco ${c}, número escondido`,
@@ -20,8 +20,8 @@ const pt = {
   invite: "Chame a turma!", sendInvite: "Enviar convite", copyLink: "Copiar link", copied: "Link copiado!", sendThis: (u) => `Envie este link: ${u}`, shareText: (c) => `Vem se melecar no Gelecos! Sala ${c}`, qr: "QR code para entrar na sala",
   scan: "Aponte a câmera para o QR code ou digite o código no site. Vale do sofá ao outro lado do mundo.",
   inRoom: (n) => `Na sala: ${n}/4`, youTag: "(você)", madeRoom: "Manda na geleca", ready: "A postos!", offline: "Sumiu…", remove: "Tirar", removeWho: (p) => `Tirar ${p} da sala`,
-  whoStarts: "Quem começa?", youngest: "(a regra é o mais novo)", draw: "Sorteio", waitMore: "Falta gente nessa geleca…", start: "Soltar os gelecos!",
-  waitHost: (p) => `${p} já vai soltar os gelecos…`, opener: (p, me) => (me ? "Você abre o jogo!" : `${p} abre o jogo.`),
+  waitMore: "Falta gente nessa geleca…", start: "Soltar os gelecos!",
+  waitHost: (p) => `${p} já vai soltar os gelecos…`,
   room: (c) => `Sala ${c}`, soundOn: "Desligar os sons", soundOff: "Ligar os sons", moves: "O que já rolou", rules: "Regras", leave: "Sair",
   others: "Outros jogadores", center: "Meio da mesa", board: "Sua prancheta", outSee: "Olha só os números que você tinha!",
   noTable: "O meio da mesa ficou vazio.",
@@ -50,11 +50,11 @@ const pt = {
   menu: "Menu",
   rookie: "Modo Rookie", rookieInfo: "O computador risca por você o que já dá para eliminar. Os outros veem o selo Rookie.", rookieLocked: "O selo fica até o fim da partida.", rookieBoard: "Rookie: o que está sombreado o computador já eliminou.", autoOut: "eliminado pelo computador",
   tutorial: "Tutorial", next: "Próximo", prev: "Voltar", letsGo: "Bora jogar!", skipTut: "Pular", dontShow: "Não mostrar de novo", stepOf: (a, b) => `${a} de ${b}`,
-  tut: [["Eles escondem o seu segredo", "Você tem 5 gelecos, do menor para o maior. Eles olham para você, e o número fica nas costas: só os outros veem."], ["Sua vez? Cutuque um!", "A multidão invade a tela. Toque num geleco: ele vira, mostra o número e pula para o meio da mesa."], ["Agora, a dica", "Escolha um do meio. Ele conta <b>onde encaixa</b> na sua fila ou se <b>tem pontinhos iguais</b> aos de um dos seus."], ["Risque, pense, grite!", "Risque na prancheta o que não pode ser seu. Descobriu os 5? Toque em <b>Já sei</b>, lá no canto. É uma chance só!"]],
+  tut: [["Eles escondem o seu segredo", "Pegue 5 gelecos da multidão, um de cada cor. Eles fazem fila do menor para o maior e olham para você, e o número fica nas costas: só os outros veem."], ["Sua vez? Cutuque um!", "A multidão invade a tela. Toque num geleco: ele vira, mostra o número e pula para o meio da mesa."], ["Agora, a dica", "Escolha um do meio. Ele conta <b>onde encaixa</b> na sua fila ou se <b>tem pontinhos iguais</b> aos de um dos seus."], ["Risque, pense, grite!", "Risque na prancheta o que não pode ser seu. Descobriu os 5? Toque em <b>Já sei</b>, lá no canto. É uma chance só!"]],
   help: (grid) => `<h2>Como se joga</h2>
     <p><b>Missão:</b> descobrir os seus 5 números antes de todo mundo.</p>
-    <h3>Os gelecos</h3><p>São 60, de 1 a 60, em 5 cores, com 1 a 3 pontinhos nas costas. Você ganha um de cada cor, já do menor para o maior. Todos veem os seus números, menos você.</p>${grid}
-    <h3>Na sua vez</h3><ol><li><b>Cutuque</b> um geleco da multidão, da cor que quiser. O número é surpresa! Ele vai para o meio da mesa, que fica com 6.</li>
+    <h3>Os gelecos</h3><p>São 60, de 1 a 60, em 5 cores, com 1 a 3 pontinhos nas costas. Uma roleta sorteia quem pega as 5 do meio. Depois cada pessoa pega as suas, uma de cada cor, em 30 segundos, e elas ficam do menor para o maior. Outra roleta diz quem começa. Todos veem os seus números, menos você.</p>${grid}
+    <h3>Na sua vez</h3><ol><li><b>Cutuque</b> um geleco da multidão, da cor que quiser. São 15 segundos; depois disso, o computador pega por você. Ele vai para o meio da mesa, que fica com 6.</li>
     <li><b>Peça uma dica</b> a alguém ao seu lado, com um dos 6:<br><b>Onde encaixa?</b> O lugar desse número na sua fila.<br><b>Tem pontos iguais?</b> Se ele tem a mesma quantidade de pontinhos que um dos seus.</li></ol>
     <p>O geleco usado entra na sua fila, bem no lugar onde encaixa, ou gruda embaixo do seu, com = ou ≠ nos pontinhos. A resposta é sempre certa, porque quem confere é o jogo.</p>
     <h3>Já sei</h3><p>A qualquer momento, mesmo fora da sua vez, declare os 5 números. Acertou tudo, venceu! Errou um, derreteu, e os outros continuam. Se só uma pessoa sobrar sem errar, ela vence.</p>
@@ -66,19 +66,24 @@ const pt = {
     fast: ["Raio Gelatinoso", (t) => `Média de ${t} por jogada`], slow: ["Filósofo da Gosma", (t) => `Meditou ${t} numa jogada só`], fan: [(c) => `Fã nº 1 do ${c}`, (n) => `Cutucou ${n} dessa cor`],
   },
   st: { time: "de partida", rounds: (n) => (n === 1 ? "rodada" : "rodadas"), turns: (n) => (n === 1 ? "jogada" : "jogadas"), medals: "Medalhas da partida", each: "Dossiê de cada um", real: "Eram estes", guess: "Chutou", got: "Cutucou", pos: "posição", cmp: "pontinhos", x: "riscos", avg: "por jogada" },
+  wheelMiddle: "Quem escolhe as 5 do meio?", wheelStart: "Quem começa a partida?", wheelMiddleWho: (p, me) => (me ? "<b>Você</b> escolhe as 5 do meio!" : `<b>${p}</b> escolhe as 5 do meio!`),
+  draftMiddle: "As 5 do meio!", draftMiddleSay: ["Pegue um de cada cor para a mesa!", "Eles vão para o meio, à vista de todos."], draftOwn: "Escolha os seus!", draftOwnSay: ["Um de cada cor. O número é segredo!", "Pega quem piscar para você!", "Eles entram em ordem na sua fila."],
+  pickingMiddle: (p, me) => (me ? "Escolha as 5 peças do meio!" : `${p} está escolhendo as 5 do meio…`), waitingFor: (p) => `Os seus já estão na fila! Falta: ${p}`, soonHere: "As 5 peças do meio chegam já, já.",
+  logAuto: (p, me, n) => `O tempo escorregou! O computador virou o ${n} por ${me ? "<b>você</b>" : p}`,
+  nobody: "Tela vazia? Modo simples", simpleOn: "Ligar o modo simples (sem 3D)", simpleOff: "Voltar ao 3D", simpleNow: "Modo simples ligado: mais leve, mesmo jogo.", simpleGone: "3D de volta!",
   err: {
     hostBots: "Só quem criou a sala chama os bots.",
     name: "Todo geleco tem nome. Qual é o seu?", started: "Essa partida já começou. Tente a próxima!", full: "Sala lotada: já tem 4 pessoas.", already: "A partida já começou.",
     hostStarts: "Quem criou a sala é que solta os gelecos.", need2: "Precisa de pelo menos 2 pessoas.", noGame: "Não há partida rolando.", notTurn: "Calma, ainda não é a sua vez!", notNow: "Isso não vale agora.",
     noColor: "Os gelecos dessa cor acabaram.", pickTable: "Escolha um geleco do meio da mesa.", pickNeighbor: "Peça a dica a alguém ao seu lado.", pickOwn: "Escolha um dos seus gelecos.",
     usedChance: "Você já gastou a sua chance.", fill5: "Preencha os 5 números.", ascending: "Os números têm que estar em ordem crescente.", cantKick: "Não dá para tirar essa pessoa.", goneAlready: "Essa pessoa já saiu.",
-    hostStarter: "Só quem criou a sala escolhe quem começa.", connected: "Essa pessoa ainda está conectada.", notOver: "A partida ainda não acabou.", notInRoom: "Você não está mais nesta sala.",
+    connected: "Essa pessoa ainda está conectada.", notOver: "A partida ainda não acabou.", notInRoom: "Você não está mais nesta sala.",
     badAction: "Ação desconhecida.", badToken: "Identificação inválida. Recarregue a página.", noRoom: "Essa sala não existe mais. Confira o código.", joinFirst: "Entre em uma sala primeiro.", server: "O servidor escorregou na geleca. Tente de novo.",
   },
 };
 
 const it = {
-  title: "Gelecos Top Secret: scopri i tuoi 5 numeri", yourTurnTitle: "🟢 Tocca a te! · Gelecos", langLabel: "Lingua",
+  title: "Gelecos: scopri i tuoi 5 numeri", yourTurnTitle: "🟢 Tocca a te! · Gelecos", langLabel: "Lingua",
   colors: ["verde", "rosa", "azzurro", "rosso", "arancione"],
   dots: (n) => `${n} ${n > 1 ? "puntini" : "puntino"}`,
   jellyBack: (c, n, d) => `Geleco ${c}, numero ${n}, ${d}`, jellyFront: (c) => `Geleco ${c}, numero nascosto`,
@@ -97,8 +102,8 @@ const it = {
   invite: "Chiama gli amici!", sendInvite: "Invia l’invito", copyLink: "Copia il link", copied: "Link copiato!", sendThis: (u) => `Invia questo link: ${u}`, shareText: (c) => `Vieni a giocare a Gelecos! Stanza ${c}`, qr: "QR code per entrare nella stanza",
   scan: "Inquadra il QR code o scrivi il codice sul sito. Funziona dal divano all’altro capo del mondo.",
   inRoom: (n) => `Nella stanza: ${n}/4`, youTag: "(tu)", madeRoom: "Ha creato la stanza", ready: "Non vede l’ora", offline: "Senza linea…", remove: "Togli", removeWho: (p) => `Togli ${p} dalla stanza`,
-  whoStarts: "Chi comincia?", youngest: "(di regola il più giovane)", draw: "A sorte", waitMore: "Manca qualcuno…", start: "Libera i gelecos!",
-  waitHost: (p) => `${p} sta per liberare i gelecos…`, opener: (p, me) => (me ? "Cominci tu!" : `Comincia ${p}.`),
+  waitMore: "Manca qualcuno…", start: "Libera i gelecos!",
+  waitHost: (p) => `${p} sta per liberare i gelecos…`,
   room: (c) => `Stanza ${c}`, soundOn: "Spegni i suoni", soundOff: "Accendi i suoni", moves: "Cos’è successo", rules: "Regole", leave: "Esci",
   others: "Altri giocatori", center: "Centro del tavolo", board: "La tua lavagnetta", outSee: "Ecco i numeri che avevi!",
   noTable: "Il centro del tavolo è vuoto.",
@@ -127,11 +132,11 @@ const it = {
   menu: "Menu",
   rookie: "Modalità Rookie", rookieInfo: "Il computer barra per te ciò che si può già escludere. Gli altri vedono il distintivo Rookie.", rookieLocked: "Il distintivo resta fino alla fine della partita.", rookieBoard: "Rookie: le caselle ombreggiate le ha già escluse il computer.", autoOut: "escluso dal computer",
   tutorial: "Tutorial", next: "Avanti", prev: "Indietro", letsGo: "Si gioca!", skipTut: "Salta", dontShow: "Non mostrare più", stepOf: (a, b) => `${a} di ${b}`,
-  tut: [["Nascondono il tuo segreto", "Hai 5 gelecos, dal più piccolo al più grande. Guardano verso di te e il numero è sulla schiena: lo vedono solo gli altri."], ["Tocca a te? Punzecchiane uno!", "La folla invade lo schermo. Tocca un geleco: si gira, mostra il numero e salta al centro del tavolo."], ["Ora l’indizio", "Scegline uno al centro. Ti dice <b>dove si incastra</b> nella tua fila o se ha <b>gli stessi puntini</b> di uno dei tuoi."], ["Barra, pensa, grida!", "Barra sulla lavagnetta ciò che non può essere tuo. Sai tutti e 5? Tocca <b>Lo so</b>, nell’angolo. Hai una sola possibilità!"]],
+  tut: [["Nascondono il tuo segreto", "Prendi 5 gelecos dalla folla, uno per colore. Si mettono in fila dal più piccolo al più grande, guardano verso di te e il numero è sulla schiena: lo vedono solo gli altri."], ["Tocca a te? Punzecchiane uno!", "La folla invade lo schermo. Tocca un geleco: si gira, mostra il numero e salta al centro del tavolo."], ["Ora l’indizio", "Scegline uno al centro. Ti dice <b>dove si incastra</b> nella tua fila o se ha <b>gli stessi puntini</b> di uno dei tuoi."], ["Barra, pensa, grida!", "Barra sulla lavagnetta ciò che non può essere tuo. Sai tutti e 5? Tocca <b>Lo so</b>, nell’angolo. Hai una sola possibilità!"]],
   help: (grid) => `<h2>Come si gioca</h2>
     <p><b>Missione:</b> scoprire i tuoi 5 numeri prima di tutti.</p>
-    <h3>I gelecos</h3><p>Sono 60, da 1 a 60, in 5 colori, con 1, 2 o 3 puntini sulla schiena. Ne ricevi uno per colore, già dal più piccolo al più grande. Tutti vedono i tuoi numeri, tranne te.</p>${grid}
-    <h3>Nel tuo turno</h3><ol><li><b>Punzecchia</b> un geleco della folla, del colore che vuoi. Il numero è una sorpresa! Va al centro del tavolo, che arriva a 6.</li>
+    <h3>I gelecos</h3><p>Sono 60, da 1 a 60, in 5 colori, con 1, 2 o 3 puntini sulla schiena. Una ruota sorteggia chi prende i 5 del centro. Poi ognuno prende i suoi, uno per colore, in 30 secondi, e si dispongono dal più piccolo al più grande. Un’altra ruota dice chi comincia. Tutti vedono i tuoi numeri, tranne te.</p>${grid}
+    <h3>Nel tuo turno</h3><ol><li><b>Punzecchia</b> un geleco della folla, del colore che vuoi. Hai 15 secondi, poi sceglie il computer. Va al centro del tavolo, che arriva a 6.</li>
     <li><b>Chiedi un indizio</b> a chi ti sta accanto, con uno dei 6:<br><b>Dove si incastra?</b> Il posto di quel numero nella tua fila.<br><b>Stessi puntini?</b> Se ha tanti puntini quanti uno dei tuoi.</li></ol>
     <p>Il geleco usato entra nella tua fila, proprio dove si incastra, o si attacca sotto il tuo, con = o ≠ sui puntini. La risposta è sempre giusta, perché la controlla il gioco.</p>
     <h3>Lo so</h3><p>In qualsiasi momento, anche fuori dal tuo turno, dichiara i 5 numeri. Tutti giusti: hai vinto! Un errore: ti sciogli, e gli altri continuano. Se resta una sola persona senza errori, vince lei.</p>
@@ -143,20 +148,25 @@ const it = {
     fast: ["Fulmine Gelatinoso", (t) => `Media di ${t} a mossa`], slow: ["Filosofo dello Slime", (t) => `Ha meditato ${t} in una sola mossa`], fan: [(c) => `Fan n. 1 del ${c}`, (n) => `Ne ha punzecchiati ${n} di quel colore`],
   },
   st: { time: "di partita", rounds: (n) => (n === 1 ? "giro" : "giri"), turns: (n) => (n === 1 ? "mossa" : "mosse"), medals: "Medaglie della partita", each: "Il dossier di ognuno", real: "Erano questi", guess: "Ha detto", got: "Ha pescato", pos: "posizione", cmp: "puntini", x: "cancellati", avg: "a mossa" },
+  wheelMiddle: "Chi sceglie i 5 del centro?", wheelStart: "Chi comincia la partita?", wheelMiddleWho: (p, me) => (me ? "<b>Tu</b> scegli i 5 del centro!" : `<b>${p}</b> sceglie i 5 del centro!`),
+  draftMiddle: "I 5 del centro!", draftMiddleSay: ["Prendine uno per colore per il tavolo!", "Vanno al centro, visibili a tutti."], draftOwn: "Scegli i tuoi!", draftOwnSay: ["Uno per colore. Il numero è segreto!", "Prendi chi ti fa l’occhiolino!", "Entrano in ordine nella tua fila."],
+  pickingMiddle: (p, me) => (me ? "Scegli i 5 pezzi del centro!" : `${p} sta scegliendo i 5 del centro…`), waitingFor: (p) => `I tuoi sono già in fila! Manca: ${p}`, soonHere: "I 5 pezzi del centro stanno arrivando.",
+  logAuto: (p, me, n) => `Il tempo è scivolato via! Il computer ha girato il ${n} per ${me ? "<b>te</b>" : p}`,
+  nobody: "Schermo vuoto? Modalità semplice", simpleOn: "Attiva la modalità semplice (senza 3D)", simpleOff: "Torna al 3D", simpleNow: "Modalità semplice attiva: più leggera, stesso gioco.", simpleGone: "Il 3D è tornato!",
   err: {
     hostBots: "Solo chi ha creato la stanza chiama i bot.",
     name: "Ogni geleco ha un nome. Il tuo?", started: "Questa partita è già iniziata. Prova la prossima!", full: "Stanza piena: ci sono già 4 persone.", already: "La partita è già iniziata.",
     hostStarts: "I gelecos li libera chi ha creato la stanza.", need2: "Servono almeno 2 persone.", noGame: "Non c’è nessuna partita in corso.", notTurn: "Calma, non tocca ancora a te!", notNow: "Ora non si può.",
     noColor: "I gelecos di questo colore sono finiti.", pickTable: "Scegli un geleco al centro del tavolo.", pickNeighbor: "Chiedi l’indizio a chi ti sta accanto.", pickOwn: "Scegli uno dei tuoi gelecos.",
     usedChance: "Hai già usato la tua possibilità.", fill5: "Riempi i 5 numeri.", ascending: "I numeri devono essere in ordine crescente.", cantKick: "Non puoi togliere questa persona.", goneAlready: "Questa persona è già uscita.",
-    hostStarter: "Solo chi ha creato la stanza sceglie chi comincia.", connected: "Questa persona è ancora connessa.", notOver: "La partita non è ancora finita.", notInRoom: "Non sei più in questa stanza.",
+    connected: "Questa persona è ancora connessa.", notOver: "La partita non è ancora finita.", notInRoom: "Non sei più in questa stanza.",
     badAction: "Azione sconosciuta.", badToken: "Identificazione non valida. Ricarica la pagina.", noRoom: "Questa stanza non esiste più. Controlla il codice.", joinFirst: "Prima entra in una stanza.", server: "Il server è scivolato sulla gelatina. Riprova.",
   },
 };
 
 const nth = (i) => `${i}${["th", "st", "nd", "rd"][i] ?? "th"}`;
 const en = {
-  title: "Gelecos Top Secret: crack your 5 numbers", yourTurnTitle: "🟢 Your turn! · Gelecos", langLabel: "Language",
+  title: "Gelecos: crack your 5 numbers", yourTurnTitle: "🟢 Your turn! · Gelecos", langLabel: "Language",
   colors: ["green", "pink", "blue", "red", "orange"],
   dots: (n) => `${n} ${n > 1 ? "dots" : "dot"}`,
   jellyBack: (c, n, d) => `${c} geleco, number ${n}, ${d}`, jellyFront: (c) => `${c} geleco, hidden number`,
@@ -175,8 +185,8 @@ const en = {
   invite: "Call your friends!", sendInvite: "Send invite", copyLink: "Copy link", copied: "Link copied!", sendThis: (u) => `Send this link: ${u}`, shareText: (c) => `Come and get slimy in Gelecos! Room ${c}`, qr: "QR code to join the room",
   scan: "Point your camera at the QR code or type the code on the site. Works from the sofa or across the world.",
   inRoom: (n) => `In the room: ${n}/4`, youTag: "(you)", madeRoom: "Room boss", ready: "Ready to wobble", offline: "Vanished…", remove: "Remove", removeWho: (p) => `Remove ${p} from the room`,
-  whoStarts: "Who goes first?", youngest: "(the rule says the youngest)", draw: "Random", waitMore: "Waiting for more slime…", start: "Release the gelecos!",
-  waitHost: (p) => `${p} is about to release the gelecos…`, opener: (p, me) => (me ? "You go first!" : `${p} goes first.`),
+  waitMore: "Waiting for more slime…", start: "Release the gelecos!",
+  waitHost: (p) => `${p} is about to release the gelecos…`,
   room: (c) => `Room ${c}`, soundOn: "Turn sounds off", soundOff: "Turn sounds on", moves: "What just happened", rules: "Rules", leave: "Leave",
   others: "Other players", center: "Middle of the table", board: "Your board", outSee: "So those were your numbers!",
   noTable: "The middle of the table is empty.",
@@ -205,11 +215,11 @@ const en = {
   menu: "Menu",
   rookie: "Rookie mode", rookieInfo: "The computer crosses out what can already be ruled out. Other players see a Rookie badge.", rookieLocked: "The badge stays until the end of the game.", rookieBoard: "Rookie: the computer has already ruled out the shaded squares.", autoOut: "ruled out by the computer",
   tutorial: "Tutorial", next: "Next", prev: "Back", letsGo: "Let’s play!", skipTut: "Skip", dontShow: "Don’t show again", stepOf: (a, b) => `${a} of ${b}`,
-  tut: [["They’re hiding your secret", "You have 5 gelecos, smallest to largest. They face you, with the number on their back: only the others can see it."], ["Your turn? Poke one!", "The crowd takes over the screen. Tap a geleco: it spins, shows its number and jumps to the middle of the table."], ["Now, the clue", "Choose one from the middle. It tells you <b>where it fits</b> in your row, or whether it has the <b>same dots</b> as one of yours."], ["Cross out, think, shout!", "On your board, cross out what can’t be yours. Cracked all 5? Tap <b>I know</b> up in the corner. You only get one shot!"]],
+  tut: [["They’re hiding your secret", "Grab 5 gelecos from the crowd, one of each colour. They line up smallest to largest and face you, with the number on their back: only the others can see it."], ["Your turn? Poke one!", "The crowd takes over the screen. Tap a geleco: it spins, shows its number and jumps to the middle of the table."], ["Now, the clue", "Choose one from the middle. It tells you <b>where it fits</b> in your row, or whether it has the <b>same dots</b> as one of yours."], ["Cross out, think, shout!", "On your board, cross out what can’t be yours. Cracked all 5? Tap <b>I know</b> up in the corner. You only get one shot!"]],
   help: (grid) => `<h2>How to play</h2>
     <p><b>Mission:</b> crack your 5 numbers before anyone else.</p>
-    <h3>The gelecos</h3><p>There are 60, numbered 1 to 60, in 5 colours, with 1 to 3 dots on their backs. You get one of each colour, already smallest to largest. Everyone sees your numbers, except you.</p>${grid}
-    <h3>On your turn</h3><ol><li><b>Poke</b> a geleco in the crowd, in any colour. The number is a surprise! It joins the middle of the table, making 6.</li>
+    <h3>The gelecos</h3><p>There are 60, numbered 1 to 60, in 5 colours, with 1 to 3 dots on their backs. A wheel draws who picks the middle 5. Then everyone picks their own, one of each colour, in 30 seconds, and they line up smallest to largest. Another wheel says who goes first. Everyone sees your numbers, except you.</p>${grid}
+    <h3>On your turn</h3><ol><li><b>Poke</b> a geleco in the crowd, in any colour. You have 15 seconds, then the computer picks for you. It joins the middle of the table, making 6.</li>
     <li><b>Ask for a clue</b> from a player next to you, using one of the 6:<br><b>Where does it fit?</b> That number’s spot in your row.<br><b>Same dots?</b> Whether it has as many dots as one of yours.</li></ol>
     <p>The geleco you used joins your row right where it fits, or sticks under yours with = or ≠ on the dots. Answers are always right, because the game checks them.</p>
     <h3>I know</h3><p>At any time, even when it isn’t your turn, declare your 5 numbers. All correct and you win! One mistake and you melt, while the others play on. If only one player is left without a mistake, that player wins.</p>
@@ -221,13 +231,18 @@ const en = {
     fast: ["Jelly Lightning", (t) => `${t} per move on average`], slow: ["Slime Philosopher", (t) => `Pondered ${t} over a single move`], fan: [(c) => `Number 1 ${c} fan`, (n) => `Poked ${n} of that colour`],
   },
   st: { time: "of play", rounds: (n) => (n === 1 ? "round" : "rounds"), turns: (n) => (n === 1 ? "move" : "moves"), medals: "Match medals", each: "Everyone’s file", real: "The real ones", guess: "Guessed", got: "Poked", pos: "position", cmp: "dots", x: "crossed", avg: "per move" },
+  wheelMiddle: "Who picks the middle 5?", wheelStart: "Who goes first?", wheelMiddleWho: (p, me) => (me ? "<b>You</b> pick the middle 5!" : `<b>${p}</b> picks the middle 5!`),
+  draftMiddle: "The middle 5!", draftMiddleSay: ["Grab one of each colour for the table!", "They go to the middle for all to see."], draftOwn: "Pick your five!", draftOwnSay: ["One of each colour. The number stays secret!", "Grab whoever winks at you!", "They line up in order on your board."],
+  pickingMiddle: (p, me) => (me ? "Pick the 5 middle pieces!" : `${p} is picking the middle 5…`), waitingFor: (p) => `Yours are lined up! Still picking: ${p}`, soonHere: "The 5 middle pieces are on their way.",
+  logAuto: (p, me, n) => `Time slipped away! The computer flipped ${n} for ${me ? "<b>you</b>" : p}`,
+  nobody: "Blank screen? Simple mode", simpleOn: "Turn on simple mode (no 3D)", simpleOff: "Back to 3D", simpleNow: "Simple mode is on: lighter, same game.", simpleGone: "3D is back!",
   err: {
     hostBots: "Only the room’s creator can call the bots.",
     name: "Every geleco has a name. What’s yours?", started: "This game has already started. Catch the next one!", full: "Room full: there are already 4 players.", already: "The game has already started.",
     hostStarts: "Whoever created the room releases the gelecos.", need2: "You need at least 2 players.", noGame: "There’s no game on.", notTurn: "Easy! It isn’t your turn yet.", notNow: "You can’t do that right now.",
     noColor: "No gelecos of that colour left.", pickTable: "Choose a geleco from the middle of the table.", pickNeighbor: "Ask a player next to you.", pickOwn: "Choose one of your gelecos.",
     usedChance: "You’ve already used your shot.", fill5: "Fill in the 5 numbers.", ascending: "The numbers must be in ascending order.", cantKick: "You can’t remove that player.", goneAlready: "That player has already left.",
-    hostStarter: "Only the room’s creator chooses who goes first.", connected: "That player is still connected.", notOver: "The game isn’t over yet.", notInRoom: "You are no longer in this room.",
+    connected: "That player is still connected.", notOver: "The game isn’t over yet.", notInRoom: "You are no longer in this room.",
     badAction: "Unknown action.", badToken: "Invalid identification. Reload the page.", noRoom: "That room is gone. Check the code.", joinFirst: "Join a room first.", server: "The server slipped on some slime. Try again.",
   },
 };
@@ -239,7 +254,7 @@ export const LANG_NAMES = { pt: "Português", it: "Italiano", en: "English" };
 export function detect(prefs = navigator.languages?.length ? navigator.languages : [navigator.language]) {
   for (const pref of prefs) {
     const base = String(pref).toLowerCase().split(/[-_]/)[0];
-    if (Object.hasOwn(LANGS, base)) return base;
+    if (Object.prototype.hasOwnProperty.call(LANGS, base)) return base;
   }
   return "en";
 }

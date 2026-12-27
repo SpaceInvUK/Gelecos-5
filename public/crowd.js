@@ -6,28 +6,29 @@ export class Crowd {
   constructor() { this.list = []; this.onhop = null; }
 
   /** Deixa na tela exatamente `supply[c]` gelecos de cada cor, mantendo os que já estavam. */
-  fill(supply, area) {
+  fill(supply, area, soft = false) {
     const had = this.list.length;
     supply.forEach((q, c) => {
-      const same = this.list.filter((g) => g.c === c);
-      for (const g of same.slice(q)) this.list.splice(this.list.indexOf(g), 1);
-      for (let k = same.length; k < q; k++) this.list.push(this.#born(c));
+      const same = this.list.filter((g) => g.c === c && !g.gone && !g.fly);
+      // `soft`: encolhem e somem à vista, em vez de sumir de repente.
+      for (const g of same.slice(q)) if (soft) g.gone = true; else this.list.splice(this.list.indexOf(g), 1);
+      for (let k = same.length; k < q; k++) this.list.push(this._born(c));
     });
-    this.resize(area);
-    if (!had) this.list.sort(() => Math.random() - 0.5).forEach((g, i) => this.#place(g, i));
-    else for (const g of this.list) if (g.x === null) this.#place(g, this.list.indexOf(g));
+    if (!soft) this.resize(area);
+    if (!had) this.list.sort(() => Math.random() - 0.5).forEach((g, i) => this._place(g, i));
+    else for (const g of this.list) if (g.x === null) this._place(g, this.list.indexOf(g));
   }
-  #born(c) {
+  _born(c) {
     return { c, x: null, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 0, sv: 0, l: 0, lv: 0, goo: 0.02, sag: 0, turn: rand(-0.4, 0.4), spin: 0,
       state: "rest", wait: rand(0.1, 1.6), seed: rand(0, 99), size: rand(0.92, 1.08), rush: 0, pop: 0 };
   }
   // Espalhados em grade torta: ninguém nasce escondido atrás de outro.
-  #place(g, i) {
+  _place(g, i) {
     const { x, y, w, h } = this.area, n = this.list.length, cols = Math.max(3, Math.round(Math.sqrt((n * w) / h) * 1.05)), rows = Math.ceil(n / cols), r = Math.floor(i / cols);
     const inRow = r === rows - 1 ? n - r * cols : cols;
     g.x = x + ((i % cols) + 0.5 + rand(-0.22, 0.22)) * (w / inRow);
     g.y = y + (r + 0.62 + rand(-0.2, 0.2)) * (h / rows);
-    this.#hold(g);
+    this._hold(g);
   }
   resize(area) {
     const old = this.area;
@@ -36,10 +37,10 @@ export class Crowd {
     if (old) for (const g of this.list) if (g.x !== null) {
       g.x = area.x + ((g.x - old.x) / old.w) * area.w;
       g.y = area.y + ((g.y - old.y) / old.h) * area.h;
-      this.#hold(g);
+      this._hold(g);
     }
   }
-  #hold(g) {
+  _hold(g) {
     const { x, y, w, h } = this.area, half = this.w * 0.42;
     g.x = clamp(g.x, x + half, x + w - half);
     g.y = clamp(g.y, y + this.w * 0.9, y + h);
@@ -50,10 +51,22 @@ export class Crowd {
   hit(px, py) {
     let best = null;
     for (const g of this.list) {
+      if (g.gone || g.fly) continue;
       const w = this.width(g), dx = Math.abs(px - g.x), dy = g.y - g.z - py;
       if (dx < w * 0.44 && dy > -w * 0.12 && dy < w * 1.02 && (!best || g.y > best.y)) best = g;
     }
     return best;
+  }
+
+  /** Pula até `to()` = { x, y (pés), w } e sai da multidão; então chama `done`. */
+  send(g, to, done) { g.fly = { t: 0, x: g.x, y: g.y, to, done }; g.pop = 1; }
+  _travel(g, dt) {
+    const f = g.fly, end = f.to(), k = Math.min(1, (f.t += dt / 0.6)), e = k * k * (3 - 2 * k);
+    g.x = f.x + (end.x - f.x) * e; g.y = f.y + (end.y - f.y) * e;
+    g.z = Math.sin(k * Math.PI) * this.w * 1.3;
+    g.scale = 1 + (end.w / this.width(g) - 1) * e;
+    g.turn = k * Math.PI * 2; g.s = Math.sin(k * Math.PI) * 0.2;
+    if (k >= 1) { this.list.splice(this.list.indexOf(g), 1); f.done?.(); }
   }
 
   poke(g, force = 1) { g.sv -= 5 * force; g.goo = Math.min(0.16, g.goo + 0.1 * force); g.lv += rand(-9, 9) * force; }
@@ -61,12 +74,12 @@ export class Crowd {
   cheer(px, py, radius) {
     for (const g of this.list) {
       const a = Math.atan2(g.y - py, g.x - px) || rand(0, 6), d = Math.hypot(g.x - px, g.y - py);
-      this.#jump(g, px + Math.cos(a) * Math.max(d, radius), py + Math.sin(a) * Math.max(d, radius), rand(0.8, 1.3));
+      this._jump(g, px + Math.cos(a) * Math.max(d, radius), py + Math.sin(a) * Math.max(d, radius), rand(0.8, 1.3));
       g.wait = rand(0, 0.25);
     }
   }
 
-  #jump(g, x, y, power) {
+  _jump(g, x, y, power) {
     const { area } = this, half = this.w * 0.42;
     g.tx = clamp(x, area.x + half, area.x + area.w - half);
     g.ty = clamp(y, area.y + this.w * 0.9, area.y + area.h);
@@ -78,11 +91,16 @@ export class Crowd {
 
   step(dt, now) {
     const w = this.w, gravity = w * 17;
+    for (const g of [...this.list]) {
+      if (g.fly) this._travel(g, dt);
+      else if (g.gone && (g.pop = Math.min(0.55, g.pop) - dt * 1.6) <= 0) this.list.splice(this.list.indexOf(g), 1);
+    }
     this.list.forEach((g) => {
+      if (g.fly) return;
       g.wait -= dt;
       if (g.state === "rest" && g.wait <= 0) {
         const far = Math.random() < 0.2 ? 2.6 : 1.15, a = rand(0, Math.PI * 2);
-        this.#jump(g, g.x + Math.cos(a) * w * far * rand(0.4, 1), g.y + Math.sin(a) * w * far * rand(0.25, 0.7), Math.random() < 0.16 ? rand(1.25, 1.6) : rand(0.65, 1));
+        this._jump(g, g.x + Math.cos(a) * w * far * rand(0.4, 1), g.y + Math.sin(a) * w * far * rand(0.25, 0.7), Math.random() < 0.16 ? rand(1.25, 1.6) : rand(0.65, 1));
         if (Math.random() < 0.07) g.spin = Math.random() < 0.5 ? 1 : -1; // pirueta
       } else if (g.state === "crouch" && g.wait <= 0) {
         g.vz = Math.sqrt(2 * gravity * w * 0.42 * g.power);
@@ -98,7 +116,7 @@ export class Crowd {
           Object.assign(g, { z: 0, vz: 0, state: "rest", spin: 0, sag: 0.24 * hard, wait: Math.random() < 0.5 ? rand(0.05, 0.3) : rand(0.5, 2.4) });
           g.sv -= 6.4 * hard; g.lv += (g.vx / w) * 7; g.goo = Math.min(0.15, g.goo + 0.085 * hard);
           g.vx = g.vy = 0;
-          this.#hold(g);
+          this._hold(g);
           this.onhop?.(g, "land");
         }
       }
@@ -111,21 +129,21 @@ export class Crowd {
       g.sag += -g.sag * Math.min(1, 5 * dt);
       const face = g.state === "air" ? clamp((g.vx / w) * 0.5, -0.9, 0.9) : Math.sin(now * 0.6 + g.seed) * 0.4;
       g.turn += (face - g.turn) * Math.min(1, 6 * dt);
-      if (g.pop < 1) g.pop = Math.min(1, g.pop + dt * 1.7);
+      if (g.pop < 1 && !g.gone) g.pop = Math.min(1, g.pop + dt * 1.7);
     });
     // Empurra quem ficou grudado, para dar para escolher qualquer um.
     for (let i = 0; i < this.list.length; i++) for (let j = i + 1; j < this.list.length; j++) {
       const a = this.list[i], b = this.list[j], dx = b.x - a.x, dy = (b.y - a.y) * 1.5, d = Math.hypot(dx, dy) || 1, near = w * 0.72;
-      if (d >= near || a.state === "air" || b.state === "air") continue;
+      if (d >= near || a.state === "air" || b.state === "air" || a.fly || b.fly) continue;
       const push = ((near - d) / d) * 0.9 * dt;
       a.x -= dx * push; b.x += dx * push; a.y -= dy * push * 0.7; b.y += dy * push * 0.7;
-      this.#hold(a); this.#hold(b);
+      this._hold(a); this._hold(b);
     }
   }
 
   /** Forma do corpo neste instante; vale para o 3D e para o desenho 2D. */
   pose(g, now, look) {
-    const w = this.width(g), t = now + g.seed, grow = g.pop < 1 ? 1 - Math.cos(g.pop * 7.5) * Math.exp(-g.pop * 5) : 1, W = w * Math.max(0.01, grow);
+    const w = this.width(g), t = now + g.seed, grow = g.pop < 1 ? 1 - Math.cos(g.pop * 7.5) * Math.exp(-g.pop * 5) : 1, W = w * Math.max(0.01, grow) * (g.scale ?? 1);
     const tall = Math.max(0.6, 1 + g.s + Math.sin(t * 3.1) * 0.022), dx = look ? clamp((look.x - g.x) / 90, -1, 1) : 0;
     return {
       c: g.c, x: g.x - W / 2, y: g.y - g.z - W * 1.04, w: W, ground: g.y,
