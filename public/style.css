@@ -357,3 +357,8 @@ dialog[data-kind=fim] { text-align: center; } dialog[data-kind=fim] .row { justi
   [data-n="2"] #others, [data-n="3"] #others { gap: 7px; } [data-n="3"] #others h3 { min-height: 30px; padding-block: 2px; } [data-n="3"] #others .ava { width: 26px; height: 26px; } [data-n="3"] #others .ava .jelly { width: 21px; } [data-n="3"] #others .scene { padding-top: 5px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+/* celular pequeno deitado: a board inteira, com o botão, cabe na tela */
+@media (orientation: landscape) and (max-height: 400px) {
+  .cell { min-height: 25px; } .mine .scene { padding-top: 6px; } .mine .scene .jelly { max-width: 40px; } .mine .scene .guest { max-width: 30px; }
+  .mine .shelf { height: 25px; } .tray { padding-block: 2px; } #notes { gap: 3px; padding-block: 3px 4px; } #notes .btn { padding-block: 3px; min-height: 30px; font-size: 13.5px; padding-inline: 9px; box-shadow: none; } #notes > :has([data-do=seen]) { flex-wrap: nowrap; gap: 6px; } #notes .link { padding-inline: 4px; }
+}
