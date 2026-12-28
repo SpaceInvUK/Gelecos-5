@@ -1,8 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Crowd } from "../public/crowd.js";
+import { Crowd, elapsed } from "../public/crowd.js";
 
 const count = (crowd) => [0, 1, 2, 3, 4].map((c) => crowd.list.filter((g) => g.c === c && !g.gone).length);
+
+test("em qualquer qualidade, a multidão começa a ser desenhada e não para", () => {
+  for (const least of [10, 14, 30]) {
+    let last = 0, drawn = 0;
+    for (let now = 5000; now < 6000; now += 1000 / 60) if (elapsed(now, last, least)) { last = now; drawn++; }
+    assert.ok(drawn >= 28, `${least} ms entre quadros: ${drawn} desenhados em 1 s`);
+  }
+});
 
 test("a multidão tem exatamente os gelecos que restam, e ninguém some da tela", () => {
   const crowd = new Crowd(), area = { x: 10, y: 120, w: 370, h: 560 };

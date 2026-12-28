@@ -2,6 +2,12 @@
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
+/**
+ * Quanto passou desde o último quadro, ou 0 se ainda é cedo para outro. O primeiro (`last` = 0) sempre passa:
+ * se fosse recusado, `last` nunca sairia do zero e a multidão ficaria invisível para sempre nos aparelhos lentos.
+ */
+export const elapsed = (now, last, least) => (!last ? 1000 : now - last < least ? 0 : now - last);
+
 export class Crowd {
   constructor() { this.list = []; this.onhop = null; }
 
@@ -20,7 +26,7 @@ export class Crowd {
   }
   _born(c) {
     return { c, x: null, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 0, sv: 0, l: 0, lv: 0, goo: 0.02, sag: 0, turn: rand(-0.4, 0.4), spin: 0,
-      state: "rest", wait: rand(0.1, 1.6), seed: rand(0, 99), size: rand(0.92, 1.08), rush: 0, pop: 0 };
+      state: "rest", wait: rand(0.1, 1.6), seed: rand(0, 99), size: rand(0.92, 1.08), mood: Math.random() < 0.45 ? 1 : 0, pop: 0 };
   }
   // Espalhados em grade torta: ninguém nasce escondido atrás de outro.
   _place(g, i) {
@@ -110,7 +116,7 @@ export class Crowd {
         g.state = "air";
         this.onhop?.(g, "hop");
       } else if (g.state === "air") {
-        g.x += g.vx * dt; g.y += g.vy * dt; g.z += g.vz * dt; g.vz -= gravity * dt; g.flown += dt;
+        const go = clamp(g.air - g.flown, 0, dt); g.x += g.vx * go; g.y += g.vy * go; g.z += g.vz * dt; g.vz -= gravity * dt; g.flown += dt;
         if (g.z <= 0 && g.vz < 0) {
           const hard = Math.min(1.5, -g.vz / (w * 3.6));
           Object.assign(g, { z: 0, vz: 0, state: "rest", spin: 0, sag: 0.24 * hard, wait: Math.random() < 0.5 ? rand(0.05, 0.3) : rand(0.5, 2.4) });
@@ -146,7 +152,7 @@ export class Crowd {
     const w = this.width(g), t = now + g.seed, grow = g.pop < 1 ? 1 - Math.cos(g.pop * 7.5) * Math.exp(-g.pop * 5) : 1, W = w * Math.max(0.01, grow) * (g.scale ?? 1);
     const tall = Math.max(0.6, 1 + g.s + Math.sin(t * 3.1) * 0.022), dx = look ? clamp((look.x - g.x) / 90, -1, 1) : 0;
     return {
-      c: g.c, x: g.x - W / 2, y: g.y - g.z - W * 1.04, w: W, ground: g.y,
+      c: g.c, mood: g.mood, x: g.x - W / 2, y: g.y - g.z - W * 1.04, w: W, ground: g.y,
       tall, wide: Math.min(1.42, 1 / Math.sqrt(tall)), lean: g.l + Math.sin(t * 2.3) * 0.16, phase: t * 2,
       turn: g.turn * (look ? 0.4 : 1) + dx * 0.55 + (g.spin && g.state === "air" ? g.spin * Math.min(1, g.flown / g.air) * Math.PI * 2 : 0),
       goo: [g.goo, t * 9, g.sag, 0.008], // o último é o "motorzinho", sempre ligado

@@ -180,6 +180,6 @@ test("a preparação anda sozinha pela rede, com bots, e o relógio joga por que
   const s = await a.state((x) => x.phase === "play");
   assert.ok(s.players.every((p) => p.tiles.length === 5) && s.table.length === 5);
   assert.ok(s.players.find((p) => p.id === s.me).tiles.every((t) => t.n === undefined));
-  const late = await a.state((x) => x.turnId === x.me && x.step === "ask");
-  assert.equal(late.log.findLast((e) => e.t === "reveal").auto, true);
+  const late = await a.state((x) => x.log.some((e) => e.t === "late" && e.p === x.me));
+  assert.ok(!late.log.some((e) => e.t === "reveal" && e.p === late.me), "ninguém escolhe por quem não apertou o botão");
 });

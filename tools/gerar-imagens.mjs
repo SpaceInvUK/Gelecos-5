@@ -10,7 +10,7 @@ const server = createServer(async (req, res) => {
   try { const body = await readFile(file); res.setHeader("content-type", file.endsWith(".js") ? "text/javascript" : "text/html"); res.end(body); } catch { res.writeHead(404).end(); }
 }).listen(0);
 const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader"] });
-const page = await browser.newPage({ viewport: { width: 1000, height: 860 }, deviceScaleFactor: 1.5 });
+const page = await browser.newPage({ viewport: { width: 1000, height: 1170 }, deviceScaleFactor: 1.5 });
 page.on("console", (m) => console.log(m.text())); page.on("pageerror", (e) => console.log(e.message));
 await page.goto(`http://localhost:${server.address().port}/`);
 await page.waitForFunction(() => window.ready);

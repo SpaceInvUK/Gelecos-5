@@ -15,11 +15,15 @@ Português, italiano e inglês. Cada aparelho segue o próprio idioma, mesmo com
   que mostra apenas quantas pessoas há (2/4), sem nomes. Quem fica 90 segundos desconectado antes da partida libera o lugar.
 - **Preparação**: uma roleta sorteia quem pega as 5 do meio; depois todos pegam os seus 5 ao mesmo tempo, um de cada cor,
   em 30 segundos; outra roleta diz quem começa. O resultado vem do servidor, e todos os aparelhos giram igual.
-- **Relógio**: 30 segundos para pegar os 5 e 15 para o geleco da vez. Depois disso o computador escolhe. Na dica não há
+- **Relógio**: 30 segundos para pegar os 5 (depois o computador completa) e 15 para o geleco da vez. Na dica não há
   prazo. Os tempos ficam em `TIMES`, em `lib/game.mjs`.
-- **Sua vez**: o meio da mesa acende, o celular vibra uma vez (o iPhone não oferece isso a sites) e a multidão invade a
-  tela, com exatamente um boneco para cada geleco que ainda resta. Sem WebGL, usa a versão 2D; com "reduzir movimento"
+- **Sua vez**: um pop-up aparece sobre a mesa com os 15 segundos já correndo (número e barrinha), e todos veem o mesmo
+  relógio. Quem não aperta o botão a tempo perde a vez. O botão abre a multidão, com o mesmo relógio; se o tempo acabar
+  ali, o computador escolhe. O celular vibra uma vez (o iPhone não oferece isso a sites). A multidão enche a tela, com exatamente um boneco para cada geleco que ainda resta. Sem WebGL, usa a versão 2D; com "reduzir movimento"
   ligado no aparelho, quase não há animação.
+- **Meio da mesa**: cada peça aparece uma vez só, e uma vaga pulsante mostra onde o próximo geleco vai cair e ficar.
+- **Nunca tela em branco**: se o 3D falhar ou parar de desenhar, um vigia troca para a versão 2D; se nem ela desenhar,
+  ficam botões simples.
 - **Board** em um quadro só: seus 5 gelecos do menor para o maior e, entre eles, os que já contaram onde encaixam. O palpite
   fica na tábua, sob os pés de cada um; embaixo, as respostas sobre pontinhos (= ou ≠), que encolhem para caber sempre no mesmo espaço. Depois, os 60 números.
 - **Bots** completam a mesa para 2, 3 ou 4, até para quem joga sozinho, e cedem o lugar quando chega alguém.
@@ -118,4 +122,4 @@ O Netlify Server está em Acesso Antecipado, com lançamento geral marcado para 
 
 Para desenvolver: `npm install`, `npm test`, `npm run dev`.
 
-Fonte Baloo 2 (licença OFL, em `public/fonts/OFL.txt`) e qrcode-generator (MIT, em `public/vendor`).
+Fontes Baloo 2 e Titan One (licença OFL, em `public/fonts/OFL.txt` e `OFL-titan-one.txt`) e qrcode-generator (MIT, em `public/vendor`).

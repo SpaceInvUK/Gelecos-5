@@ -7,8 +7,8 @@ const make = (w, h, opts) => { const cv = document.createElement("canvas"); cv.s
 const [cv, body] = make(200, 228, { face: false });
 window.sprites = [];
 for (let c = 0; c < 5; c++) { body.clear(); body.draw({ c, x: 0, y: 0, w: 200 }); window.sprites.push(cv.toDataURL("image/webp", 0.9)); }
-const [, demo] = make(1000, 620, {});
+const [, demo] = make(1000, 930, {});
 demo.setNumber(31, 1);
-for (let c = 0; c < 5; c++) { demo.draw({ c, x: 10 + c * 198, y: 10, w: 190, phase: c }); demo.draw({ c, x: 10 + c * 198, y: 330, w: 190, turn: [0.7, -0.7, Math.PI, 2.6, Math.PI][c], number: 1 }); }
+for (let c = 0; c < 5; c++) { demo.draw({ c, x: 10 + c * 198, y: 10, w: 190, phase: c }); demo.draw({ c, mood: 1, x: 10 + c * 198, y: 640, w: 190 }); demo.draw({ c, x: 10 + c * 198, y: 330, w: 190, turn: [0.7, -0.7, Math.PI, 2.6, Math.PI][c], number: 1 }); }
 window.tris = demo.triangles(); window.ready = true;
 </script>

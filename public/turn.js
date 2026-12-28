@@ -2,9 +2,9 @@
 // - na vez: tocado um, ele dá um zoom, vira de costas, mostra o número e voa para o centro da mesa;
 // - na preparação (`draft`): a pessoa pega cinco, um de cada cor, que pulam para as vagas de baixo.
 // Nunca fica vazia: 3D; se a placa de vídeo falhar, desenhos 2D; se nem isso, botões comuns.
-import { Crowd } from "./crowd.js";
+import { Crowd, elapsed } from "./crowd.js";
 import { T } from "./i18n.js";
-import { dotsOf, jelly } from "./jelly.js";
+import { colorOf, dotsOf, jelly } from "./jelly.js";
 import { cheer, tune, voice } from "./sound.js";
 
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -40,7 +40,7 @@ const firstLevel = () => {
 
 export class TurnScreen {
   constructor(root, app, onpick) {
-    Object.assign(this, { root, app, onpick, stage: undefined, state: "closed", star: null, look: null, crowd: new Crowd(), level: firstLevel() });
+    Object.assign(this, { root, app, onpick, stage: undefined, state: "closed", star: null, look: null, crowd: new Crowd(), level: firstLevel(), frames: 0 });
     this._ease();
     this.canvas = root.querySelector(".view");
     this.sheet = root.querySelector(".crowd");
@@ -98,11 +98,11 @@ export class TurnScreen {
     return { x: r.left, y: r.top, w: r.width, h: r.height };
   }
 
-  /** `draft`: { have: [{ c, n }], title, say }. `key` identifica esta abertura. */
+  /** `table`: as peças do meio, que ficam à vista com a vaga do próximo. `draft`: { have: [{ c, n }], title, say }. `key` identifica esta abertura. */
   async open(supply, how) {
     try { await this._open(supply, how); } catch (err) { console.error(err); this.close(true); } // a mesa sempre volta a aparecer
   }
-  async _open(supply, { draft = null, key = "" } = {}) {
+  async _open(supply, { draft = null, table = [], key = "" } = {}) {
     if (this.isOpen) return;
     Object.assign(this, { draft, key, asked: new Set(), live: false, count: 0, voids: 0 });
     this.state = "idle";
@@ -123,7 +123,7 @@ export class TurnScreen {
     this.root.querySelector(".inside").innerHTML = `<h2 id="turnTitle" tabindex="-1" aria-live="polite" aria-label="${title}">${[...title].map((ch, i) => `<span aria-hidden="true" style="--i:${i}">${ch === " " ? "&nbsp;" : ch}</span>`).join("")}</h2>
       <div class="hud"><span class="clock" data-clock role="timer"></span><p class="say" aria-live="off"></p></div><div class="arena"></div>
       <div class="sr">${supply.map((q, c) => `<button data-do="reveal" data-c="${c}" ${q ? "" : "disabled"}>${T.revealLabel(T.colors[c], q)}</button>`).join("")}</div>
-      ${draft ? '<div class="slots"></div>' : `<button class="btn alt peek" data-do="peek">${T.seeBoard}</button>`}
+      ${draft ? '<div class="slots"></div>' : `<div class="dock"><b>${T.center}</b><div class="mid">${table.map((n) => `<div>${jelly(colorOf(n), n, { cls: "still" })}</div>`).join("")}<div class="spot"><b aria-hidden="true">?</b></div></div></div><button class="btn alt peek" data-do="peek">${T.seeBoard}</button>`}
       <button class="link help" data-do="simple">${T.nobody}</button>`;
     this.root.className = `in ${this.live ? "three" : ""} ${draft ? "draft" : ""}`;
     this.root.hidden = false;
@@ -146,6 +146,22 @@ export class TurnScreen {
     this.pace = 16;
     this.since = performance.now();
     if (calm.matches) this._safe(0); else this._run();
+    this._guard();
+  }
+  /** Vigia de fora: se nenhum quadro foi desenhado neste intervalo, larga o 3D e recomeça; se nem assim, botões. */
+  _guard() {
+    clearInterval(this.guard);
+    let seen = this.frames, stuck = 0;
+    this.guard = setInterval(() => {
+      if (!this.isOpen) return clearInterval(this.guard);
+      if (document.hidden || calm.matches || this.frames !== seen) { seen = this.frames; stuck = 0; return; }
+      if (this.live) this._fail("nenhum quadro desenhado");
+      if (++stuck > 1) this.root.classList.add("plain");
+      this.last = 0;
+      this._safe(performance.now());
+      this._run();
+      seen = this.frames;
+    }, 1200);
   }
 
   // ---------- preparação: cinco vagas, uma de cada cor ----------
@@ -236,6 +252,7 @@ export class TurnScreen {
     cancelAnimationFrame(this.raf);
     clearInterval(this.talking);
     clearTimeout(this.helping);
+    clearInterval(this.guard);
     save(OPEN, null);
     this.app.inert = false;
     clearTimeout(this.cover);
@@ -259,8 +276,8 @@ export class TurnScreen {
     const tick = (now) => {
       if (!this.isOpen) return;
       this.raf = requestAnimationFrame(tick);
-      const gap = this.last ? now - this.last : 16;
-      if (gap < LEVELS[this.level].gap) return; // tela de 120 Hz: 60 quadros já ficam lisos
+      const gap = elapsed(now, this.last, LEVELS[this.level].gap);
+      if (!gap) return; // tela de 120 Hz: 60 quadros já ficam lisos
       this.last = now;
       if (gap < 250) this.pace += (gap - this.pace) * 0.06;
       if (this.level < 3 && this.pace > 23 && now - this.since > 700) { // não está dando conta: desce um degrau
@@ -307,20 +324,23 @@ export class TurnScreen {
   }
 
   _frame(now) {
+    this.frames++;
     const t = now / 1000, list = this.crowd.list, show = this.state === "show" ? this._star(now || performance.now()) : null, leave = show?.fly ?? 0;
     // Quase sempre já está em ordem: a inserção custa menos que ordenar tudo de novo.
     for (let i = 1; i < list.length; i++) for (let k = i; k > 0 && list[k - 1].y > list[k].y; k--) [list[k - 1], list[k]] = [list[k], list[k - 1]];
-    const eyes = this.star && this.state === "wait" ? this.star : this.look, down = leave * leave * innerHeight * 0.9, poses = list.map((g) => {
+    const eyes = this.star && this.state === "wait" ? this.star : this.look, left = Math.max(0.01, 1 - leave * 3.2), poses = list.map((g) => {
       const p = this.crowd.pose(g, t, eyes);
-      p.y += down; p.ground += down; p.dim = show?.dim ?? 1; p.z = g.z;
+      // Na volta à mesa a multidão murcha logo: por cima da board só voa o escolhido.
+      if (leave) { p.x += (p.w * (1 - left)) / 2; p.y += p.w * 1.04 * (1 - left); p.w *= left; }
+      p.dim = show?.dim ?? 1; p.z = g.z;
       if (g === this.star && this.state === "wait") p.lean += Math.sin(t * 30) * 0.4;
       return p;
     });
     if (this.live) {
       const top = -this.crowd.w * 1.5;
       this.stage.clear();
-      for (const p of poses) if (p.ground < innerHeight + 40) this.stage.shadow(p.x + p.w / 2, p.ground, p.w * (1 - Math.min(0.5, p.z / (p.w * 3))), 0.34);
-      for (const p of poses) if (p.y > top && p.y < innerHeight) this.stage.sprite(p);
+      for (const p of poses) if (p.w > 2 && p.ground < innerHeight + 40) this.stage.shadow(p.x + p.w / 2, p.ground, p.w * (1 - Math.min(0.5, p.z / (p.w * 3))), 0.34);
+      for (const p of poses) if (p.w > 2 && p.y > top && p.y < innerHeight) this.stage.sprite(p);
       if (show) this.stage.hero(show.pose, show.glow); else this.stage.paint();
       this._check(poses, show);
     } else this._paint(list, poses, show);
@@ -343,7 +363,7 @@ export class TurnScreen {
     const kick = a < 1 || f || calm.matches ? 0 : Math.exp(-land * 5) * Math.sin(land * 14) * 0.12 * box.w;
     box.x -= kick / 2; box.y -= kick * 0.6; box.w += kick;
     return { fly: calm.matches ? 0 : f, dim: 1 - 0.58 * a * (1 - f), glow: 0.6 * clamp(a * 2 - 1) * (1 - f), pose: {
-      c: s.star.c, ...box, turn: a * Math.PI * 3, tall: 1 - wob, wide: 1 / Math.sqrt(1 - wob), lean: calm.matches ? 0 : Math.sin(land * 11) * Math.exp(-land * 2.4) * 0.9,
+      c: s.star.c, mood: s.star.mood, ...box, turn: a * Math.PI * 3, tall: 1 - wob, wide: 1 / Math.sqrt(1 - wob), lean: calm.matches ? 0 : Math.sin(land * 11) * Math.exp(-land * 2.4) * 0.9,
       phase: now / 400, goo: [0.02 + 0.09 * Math.exp(-land * 2.2) * (a < 1 ? a : 1), now / 90, 0, calm.matches ? 0 : 0.006], number: clamp(a * 3),
     } };
   }

@@ -153,8 +153,21 @@ test("preparação: roleta, 5 do meio, 5 de cada pessoa e roleta", () => {
   assert.equal(new Set([...room.table, ...room.supply.flat(), ...ps.flatMap((p) => p.tiles)]).size, 60);
 });
 
-test("quem não escolhe em 15 segundos ganha um geleco do computador; na dica não há prazo", () => {
-  const { room, ps } = table(2);
+test("quem não aperta o botão em 15 segundos perde a vez, e nada é escolhido", () => {
+  const { room, ps } = table(3), table5 = [...room.table], turn = room.turn;
+  assert.throws(() => go(room, ps[(turn + 1) % 3], "call"), /notTurn/);
+  assert.equal(expire(room, { now: room.due - 1 }), false);
+  expire(room, { now: room.due });
+  assert.deepEqual([room.turn, room.step, room.log.at(-1).t, room.log.at(-1).p], [(turn + 1) % 3, "reveal", "late", ps[turn].id]);
+  assert.deepEqual(room.table, table5);
+  assert.equal(ps[turn].tally.turns, 0);
+  assert.ok(room.due, "a próxima pessoa tem o seu próprio prazo");
+});
+
+test("quem abriu a multidão e não escolheu ganha um geleco do computador; o prazo não reinicia; na dica não há prazo", () => {
+  const { room, ps } = table(2), due = room.due;
+  go(room, ps[0], "call");
+  assert.deepEqual([room.due, room.called, room.step], [due, true, "reveal"]);
   assert.equal(expire(room, { now: room.due - 1 }), false);
   assert.equal(expire(room, { now: room.due }), undefined);
   assert.deepEqual([room.step, room.table.length, room.due, room.log.at(-1).auto], ["ask", 6, 0, true]);

@@ -54,7 +54,7 @@ const pt = {
   help: (grid) => `<h2>Como se joga</h2>
     <p><b>Missão:</b> descobrir os seus 5 números antes de todo mundo.</p>
     <h3>Os gelecos</h3><p>São 60, de 1 a 60, em 5 cores, com 1 a 3 pontinhos nas costas. Uma roleta sorteia quem pega as 5 do meio. Depois cada pessoa pega as suas, uma de cada cor, em 30 segundos, e elas ficam do menor para o maior. Outra roleta diz quem começa. Todos veem os seus números, menos você.</p>${grid}
-    <h3>Na sua vez</h3><ol><li><b>Cutuque</b> um geleco da multidão, da cor que quiser. São 15 segundos; depois disso, o computador pega por você. Ele vai para o meio da mesa, que fica com 6.</li>
+    <h3>Na sua vez</h3><ol><li><b>Cutuque</b> um geleco da multidão, da cor que quiser. Aperte o botão do “Sua vez!” e escolha: são 15 segundos no total. Se o tempo acabar antes do botão, você perde a vez; se acabar durante a escolha, o computador pega por você. Ele vai para o meio da mesa, que fica com 6.</li>
     <li><b>Peça uma dica</b> a alguém ao seu lado, com um dos 6:<br><b>Onde encaixa?</b> O lugar desse número na sua fila.<br><b>Tem pontos iguais?</b> Se ele tem a mesma quantidade de pontinhos que um dos seus.</li></ol>
     <p>O geleco usado entra na sua fila, bem no lugar onde encaixa, ou gruda embaixo do seu, com = ou ≠ nos pontinhos. A resposta é sempre certa, porque quem confere é o jogo.</p>
     <h3>Já sei</h3><p>A qualquer momento, mesmo fora da sua vez, declare os 5 números. Acertou tudo, venceu! Errou um, derreteu, e os outros continuam. Se só uma pessoa sobrar sem errar, ela vence.</p>
@@ -71,6 +71,7 @@ const pt = {
   pickingMiddle: (p, me) => (me ? "Escolha as 5 peças do meio!" : `${p} está escolhendo as 5 do meio…`), waitingFor: (p) => `Os seus já estão na fila! Falta: ${p}`, soonHere: "As 5 peças do meio chegam já, já.",
   logAuto: (p, me, n) => `O tempo escorregou! O computador virou o ${n} por ${me ? "<b>você</b>" : p}`,
   nobody: "Tela vazia? Modo simples", simpleOn: "Ligar o modo simples (sem 3D)", simpleOff: "Voltar ao 3D", simpleNow: "Modo simples ligado: mais leve, mesmo jogo.", simpleGone: "3D de volta!",
+  popSay: "Os gelecos estão esperando. Vai lá escolher um!", popLate: "O relógio já está correndo. Se zerar, você perde a vez.", logLate: (p, me) => (me ? "Tempo esgotado! <b>Você</b> perdeu a vez." : `Tempo esgotado! ${p} perdeu a vez.`), tapMine: "Toque nele, na sua prancheta!", spot: "Vaga do próximo geleco", freeSeat: "Lugar livre",
   err: {
     hostBots: "Só quem criou a sala chama os bots.",
     name: "Todo geleco tem nome. Qual é o seu?", started: "Essa partida já começou. Tente a próxima!", full: "Sala lotada: já tem 4 pessoas.", already: "A partida já começou.",
@@ -136,7 +137,7 @@ const it = {
   help: (grid) => `<h2>Come si gioca</h2>
     <p><b>Missione:</b> scoprire i tuoi 5 numeri prima di tutti.</p>
     <h3>I gelecos</h3><p>Sono 60, da 1 a 60, in 5 colori, con 1, 2 o 3 puntini sulla schiena. Una ruota sorteggia chi prende i 5 del centro. Poi ognuno prende i suoi, uno per colore, in 30 secondi, e si dispongono dal più piccolo al più grande. Un’altra ruota dice chi comincia. Tutti vedono i tuoi numeri, tranne te.</p>${grid}
-    <h3>Nel tuo turno</h3><ol><li><b>Punzecchia</b> un geleco della folla, del colore che vuoi. Hai 15 secondi, poi sceglie il computer. Va al centro del tavolo, che arriva a 6.</li>
+    <h3>Nel tuo turno</h3><ol><li><b>Punzecchia</b> un geleco della folla, del colore che vuoi. Premi il pulsante di “Tocca a te!” e scegli: hai 15 secondi in tutto. Se il tempo finisce prima del pulsante, perdi il turno; se finisce mentre scegli, sceglie il computer. Va al centro del tavolo, che arriva a 6.</li>
     <li><b>Chiedi un indizio</b> a chi ti sta accanto, con uno dei 6:<br><b>Dove si incastra?</b> Il posto di quel numero nella tua fila.<br><b>Stessi puntini?</b> Se ha tanti puntini quanti uno dei tuoi.</li></ol>
     <p>Il geleco usato entra nella tua fila, proprio dove si incastra, o si attacca sotto il tuo, con = o ≠ sui puntini. La risposta è sempre giusta, perché la controlla il gioco.</p>
     <h3>Lo so</h3><p>In qualsiasi momento, anche fuori dal tuo turno, dichiara i 5 numeri. Tutti giusti: hai vinto! Un errore: ti sciogli, e gli altri continuano. Se resta una sola persona senza errori, vince lei.</p>
@@ -153,6 +154,7 @@ const it = {
   pickingMiddle: (p, me) => (me ? "Scegli i 5 pezzi del centro!" : `${p} sta scegliendo i 5 del centro…`), waitingFor: (p) => `I tuoi sono già in fila! Manca: ${p}`, soonHere: "I 5 pezzi del centro stanno arrivando.",
   logAuto: (p, me, n) => `Il tempo è scivolato via! Il computer ha girato il ${n} per ${me ? "<b>te</b>" : p}`,
   nobody: "Schermo vuoto? Modalità semplice", simpleOn: "Attiva la modalità semplice (senza 3D)", simpleOff: "Torna al 3D", simpleNow: "Modalità semplice attiva: più leggera, stesso gioco.", simpleGone: "Il 3D è tornato!",
+  popSay: "I gelecos ti aspettano. Vai a sceglierne uno!", popLate: "Il tempo sta già scorrendo. Se finisce, perdi il turno.", logLate: (p, me) => (me ? "Tempo scaduto! <b>Hai</b> perso il turno." : `Tempo scaduto! ${p} ha perso il turno.`), tapMine: "Toccalo sulla tua lavagnetta!", spot: "Posto del prossimo geleco", freeSeat: "Posto libero",
   err: {
     hostBots: "Solo chi ha creato la stanza chiama i bot.",
     name: "Ogni geleco ha un nome. Il tuo?", started: "Questa partita è già iniziata. Prova la prossima!", full: "Stanza piena: ci sono già 4 persone.", already: "La partita è già iniziata.",
@@ -219,7 +221,7 @@ const en = {
   help: (grid) => `<h2>How to play</h2>
     <p><b>Mission:</b> crack your 5 numbers before anyone else.</p>
     <h3>The gelecos</h3><p>There are 60, numbered 1 to 60, in 5 colours, with 1 to 3 dots on their backs. A wheel draws who picks the middle 5. Then everyone picks their own, one of each colour, in 30 seconds, and they line up smallest to largest. Another wheel says who goes first. Everyone sees your numbers, except you.</p>${grid}
-    <h3>On your turn</h3><ol><li><b>Poke</b> a geleco in the crowd, in any colour. You have 15 seconds, then the computer picks for you. It joins the middle of the table, making 6.</li>
+    <h3>On your turn</h3><ol><li><b>Poke</b> a geleco in the crowd, in any colour. Press the “Your turn!” button and choose: you have 15 seconds in total. If time runs out before you press it, you lose your turn; if it runs out while you’re choosing, the computer picks for you. It joins the middle of the table, making 6.</li>
     <li><b>Ask for a clue</b> from a player next to you, using one of the 6:<br><b>Where does it fit?</b> That number’s spot in your row.<br><b>Same dots?</b> Whether it has as many dots as one of yours.</li></ol>
     <p>The geleco you used joins your row right where it fits, or sticks under yours with = or ≠ on the dots. Answers are always right, because the game checks them.</p>
     <h3>I know</h3><p>At any time, even when it isn’t your turn, declare your 5 numbers. All correct and you win! One mistake and you melt, while the others play on. If only one player is left without a mistake, that player wins.</p>
@@ -236,6 +238,7 @@ const en = {
   pickingMiddle: (p, me) => (me ? "Pick the 5 middle pieces!" : `${p} is picking the middle 5…`), waitingFor: (p) => `Yours are lined up! Still picking: ${p}`, soonHere: "The 5 middle pieces are on their way.",
   logAuto: (p, me, n) => `Time slipped away! The computer flipped ${n} for ${me ? "<b>you</b>" : p}`,
   nobody: "Blank screen? Simple mode", simpleOn: "Turn on simple mode (no 3D)", simpleOff: "Back to 3D", simpleNow: "Simple mode is on: lighter, same game.", simpleGone: "3D is back!",
+  popSay: "The gelecos are waiting. Go and pick one!", popLate: "The clock is already ticking. If it runs out, you lose your turn.", logLate: (p, me) => (me ? "Time’s up! <b>You</b> lost your turn." : `Time’s up! ${p} lost their turn.`), tapMine: "Tap it on your board!", spot: "Next geleco’s spot", freeSeat: "Free seat",
   err: {
     hostBots: "Only the room’s creator can call the bots.",
     name: "Every geleco has a name. What’s yours?", started: "This game has already started. Catch the next one!", full: "Room full: there are already 4 players.", already: "The game has already started.",
