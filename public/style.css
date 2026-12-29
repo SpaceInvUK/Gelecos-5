@@ -506,3 +506,5 @@ dialog[data-kind=fim] { text-align: center; } dialog[data-kind=fim] .row { justi
 @media (max-width: 340px) { .home .bar .btn { font-size: 13px; padding-inline: 7px !important; } }
 /* só se mexem os gelecos de quem está na vez, os meus e os do meio */
 .stand:not(.turn) .seats .jelly:not(.party) .hop, .stand:not(.turn) .seats .jelly:not(.party) .bod { animation: none; }
+@media (max-width: 480px) { #strip { min-height: 95px; } } /* a mesma altura em todas as vezes: a prancheta não pula */
+#strip > .btn { grid-column: 3; } #strip > div:not(.timebar) { grid-column: 2; } #strip > .clock { grid-column: 1; }
