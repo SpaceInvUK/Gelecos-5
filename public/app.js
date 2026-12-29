@@ -581,6 +581,63 @@ flatScreen.addEventListener?.("change", () => { if (S) render(); }); // girou o 
 const saysDots = (h) => `${h.n}, ${T.dots(dotsOf(h.n))}: ${h.same ? T.yes : T.no}`;
 const saysPlace = (i) => (n) => `${n}, ${T.dots(dotsOf(n))}: ${T.place(i)}`;
 
+/** O desenho da mesa, escolhido nas Configurações: classico (de fábrica), tela ou colunas. */
+const DESKS = ["classico", "tela", "colunas"];
+const desk = () => (DESKS.includes(store.get("mesa")) ? store.get("mesa") : "classico");
+
+/** A mesinha dos outros no Clássico: gelecos em cima da estante, dicas em cartões embaixo. */
+function bigStand(p) {
+  const seats = [], hints = [], wide = [], room = ($("#others")?.clientWidth || 360) / (flatScreen.matches || innerWidth < 640 ? 1 : 2), tall = flatScreen.matches ? 32 : 44;
+  const gaps = p.slots.map((l) => (l.length ? 0.6 : 0.26)), unit = room / (5 + gaps.reduce((a, b) => a + b, 0));
+  for (let i = 0; i < 6; i++) {
+    wide.push(`minmax(0,${gaps[i]}fr)`);
+    seats.push("<i></i>");
+    hints.push(`<div>${shrink([...p.slots[i]].sort((a, b) => a - b), guest, [46, 53], unit * gaps[i], tall, saysPlace(i))}</div>`);
+    if (i === 5) break;
+    wide.push("minmax(0,1fr)");
+    const t = p.tiles[i];
+    seats.push(t ? `<div>${jelly(t.c, t.n, { gear: p.look.gear, cls: S.phase === "over" && S.winnerId === p.id ? "party" : "" })}</div>` : '<i class="hole"></i>');
+    hints.push(`<div>${shrink(p.cmp[i], verdict, [52, 66], unit, tall, saysDots)}</div>`);
+  }
+  const cols = `style="grid-template-columns:${wide.join(" ")}"`;
+  return `<article class="stand ${S.turnId === p.id ? "turn" : ""} ${p.out || p.left ? "gone" : ""}">
+    <h3>${portrait(p.look)}<span>${esc(p.name)}</span>${badge(p)}<small>${status(p)}</small>${S.turnId === p.id && S.phase === "play" ? '<span class="clock" data-clock hidden></span>' : ""}</h3>
+    <div class="scene w-${p.look.wall}"><div class="seats" ${cols}>${seats.join("")}</div></div>
+    <div class="shelf" aria-hidden="true"><b>−</b><b>+</b></div>
+    <div class="hints" ${cols}>${hints.join("")}</div></article>`; // o lugar das dicas já existe vazio: a primeira não empurra a prancheta
+}
+
+/**
+ * A minha fila: os meus 5 gelecos e, entre eles, os que já contaram onde encaixam, todos numa linha só.
+ * Debaixo de cada um dos meus: o meu palpite, escrito na tábua, e as respostas sobre os pontinhos dele.
+ */
+function renderLine(p, n) {
+  const target = pick?.cmp, box = n.box, wide = [], row = [], plank = [], mid = [], ready = S.phase !== "pick";
+  let at = 0;
+  const add = (w, a, b = "") => { wide.push(`minmax(0,${w}fr)`); row.push(`<div>${a}</div>`); plank.push(`<div>${b}</div>`); at += w; };
+  for (let i = 0; i < 6; i++) {
+    for (const n of [...p.slots[i]].sort((a, b) => a - b)) add(1.12, jelly(colorOf(n), n, { mini: "dots", cls: "guest", label: saysPlace(i)(n) }));
+    if (i === 5) break;
+    mid.push(at + 0.75);
+    const t = p.tiles[i];
+    if (!t) { add(1.5, '<i class="hole"></i>'); continue; }
+    const c = T.colors[t.c], body = `<i class="ord" aria-hidden="true">${i + 1}</i>` + jelly(t.c, t.n, { gear: p.look.gear, mood: t.n ? undefined : MOODS[(i * 2 + S.game) % MOODS.length], cls: S.phase === "over" && S.winnerId === p.id ? "party" : "lively", label: t.n ? undefined : T.mineLabel(i + 1, c) });
+    const label = `${T.boxLabel(i + 1, c)}${box[i] ? `: ${box[i]}` : ""}`;
+    add(1.5, t.n || !ready ? body : target ? `<button class="tap" data-do="cmp" data-slot="${i}" aria-label="${T.cmpLabel(i + 1, c)}">${body}</button>` : `<button class="tap" data-do="guess" data-i="${i}" aria-label="${label}">${body}</button>`,
+      t.n || !ready ? "" : `<button class="tag c${t.c} ${box[i] ? "" : "blank"}" data-do="guess" data-i="${i}" tabindex="-1" aria-hidden="true">${box[i] || "?"}</button>`);
+  }
+  // Cada pilha de dicas fica centrada no seu geleco e usa também o espaço livre até a metade do caminho para o vizinho.
+  const any = p.cmp.some((l) => l.length), cols = `style="grid-template-columns:${wide.join(" ")}"`, room = Math.min(600, ($("#board")?.clientWidth || 360) - 36), tall = flatScreen.matches ? 44 : 68;
+  const piles = p.cmp.map((list, i) => {
+    const half = Math.min(1.6, mid[i], at - mid[i], i ? (mid[i] - mid[i - 1]) / 2 : 9, i < 4 ? (mid[i + 1] - mid[i]) / 2 : 9);
+    return `<div style="left:${((mid[i] - half) / at) * 100}%;width:${((2 * half) / at) * 100}%">${shrink(list, verdict, [52, 66], (2 * half * room) / at, tall, saysDots)}</div>`;
+  });
+  put("#mine", `<h3>${portrait(p.look)}<span>${T.board}</span>${canPlay() ? `<button class="know" data-do="declare" id="know">${T.shout}</button>` : ""}${badge(p)}<small>${p.out ? T.outSee : ""}</small>${target ? `<button class="pill" data-do="back">${T.back}</button>` : ""}</h3>
+    <div class="scene w-${p.look.wall}"><div class="line ${target ? "choose" : ""}" ${cols}>${row.join("")}</div></div>
+    <div class="shelf"><b aria-hidden="true">−</b><div class="line" ${cols}>${plank.join("")}</div><b aria-hidden="true">+</b></div>
+    <div class="tray">${any ? `<div class="piles">${piles.join("")}</div>` : `<p>${T.cluesHere}</p>`}</div>`);
+}
+
 /** Os outros: numa faixa só, nome à esquerda, gelecos em cima e dicas embaixo, para a mesa toda caber na tela. */
 function stand(p) {
   const seats = [], hints = [], wide = [], flat = flatScreen.matches, big = !flat && innerWidth >= 900, room = ($("#others")?.clientWidth || 360) / (flat || innerWidth < 640 ? 1 : 2) - (flat ? 48 : 66), tall = big ? 34 : flat ? 20 : 25;
@@ -602,13 +659,22 @@ function stand(p) {
     <div class="hints" ${cols}>${hints.join("")}</div></article>`; // o lugar das dicas já existe vazio: a primeira não empurra a prancheta
 }
 
-/**
- * A minha prancheta: uma coluna para cada geleco meu, na ordem da fila, com os 12 números da cor dele embaixo.
- * As dicas de lugar ficam entre as colunas; as de pontinhos, debaixo do geleco. Cada pedaço só é trocado se mudou.
- */
+/** A minha prancheta: a fila, a frase do próximo passo, os números e a legenda. Cada pedaço só é trocado se mudou. */
 function renderMine() {
-  if (!$("#lanes")) return;
-  const p = me(), target = pick?.cmp, n = notes(), box = n.box, ready = S.phase !== "pick", auto = ruledOut(), unit = Math.min(110, (($("#board")?.clientWidth || 360) - 40) / 5);
+  const p = me(), n = notes(), auto = ruledOut();
+  if ($("#lanes")) renderLanes(p, n, auto); else renderLine(p, n);
+  const say = store.get("semdicas") ? "" : lesson(p, n, auto);
+  put("#lesson", say && `<span>${say}</span>`);
+  const keys = [["x", T.keyMine], ["s", T.keySeen], ...(p.look.rookie ? [["auto", T.keyRookie]] : [])];
+  put("#notes", `${$("#lanes") ? "" : `<div class="grid">${[0, 1, 2, 3, 4].flatMap((c) => Array.from({ length: 12 }, (_, k) => cell(k * 5 + c + 1, n, auto, n.box[p.tiles.findIndex((t) => t.c === c)]))).join("")}</div>`}<p class="legend">${keys.map(([k, text]) => `<span><i class="cell ${k}"></i>${text}</span>`).join("")}</p>
+    <div class="row tools"><button class="btn small alt" data-do="seen">${T.crossSeen}</button><button class="link" data-do="wipe">${T.clear}</button></div>`);
+}
+/**
+ * Colunas e Tela cheia: os 12 números da cor de cada geleco meu, na ordem da fila. As dicas de lugar ficam entre os
+ * gelecos; as de pontinhos, debaixo de cada um.
+ */
+function renderLanes(p, n, auto) {
+  const target = pick?.cmp, box = n.box, ready = S.phase !== "pick", unit = Math.min(110, (($("#board")?.clientWidth || 360) - 40) / 5);
   put("#mine", `<h3>${portrait(p.look)}<span>${T.board}</span>${canPlay() ? `<button class="know" data-do="declare" id="know">${T.shout}</button>` : ""}${badge(p)}<small>${p.out ? T.outSee : ""}</small>${target ? `<button class="pill" data-do="back">${T.back}</button>` : ""}</h3>`);
   const lanes = $("#lanes");
   lanes.classList.toggle("choose", Boolean(target));
@@ -625,11 +691,6 @@ function renderMine() {
     put(`#hint${i}`, shrink(p.cmp[i], brief, [62, 25], unit, flatScreen.matches ? 24 : 27, saysDots));
     put(`#nums${i}`, Array.from({ length: 12 }, (_, k) => cell(k * 5 + t.c + 1, n, auto, box[i])).join(""));
   }
-  const say = store.get("semdicas") ? "" : lesson(p, n, auto);
-  put("#lesson", say && `<span>${say}</span>`);
-  const keys = [["x", T.keyMine], ["s", T.keySeen], ...(p.look.rookie ? [["auto", T.keyRookie]] : [])];
-  put("#notes", `<p class="legend">${keys.map(([k, text]) => `<span><i class="cell ${k}"></i>${text}</span>`).join("")}</p>
-    <div class="row tools"><button class="btn small alt" data-do="seen">${T.crossSeen}</button><button class="link" data-do="wipe">${T.clear}</button></div>`);
 }
 /** Quem riscou: x = a própria pessoa, s = o botão "riscar o que eu vejo", auto = o modo Rookie. */
 const markOf = (v, n, auto) => (n.x.includes(v) ? "x" : n.s.includes(v) ? "s" : auto(v) ? "auto" : "");
@@ -654,20 +715,20 @@ function lesson(p, n, auto) {
 }
 
 function renderGame() {
-  // "Tela cheia": as fileiras de números saem de baixo de cada geleco e ocupam a largura toda. Deitado, os dois são iguais.
-  const wide = store.get("mesa") === "tela" && !flatScreen.matches, rows = (i) => `<div class="nums" id="nums${i}"></div>`;
-  frame(wide ? "game-tela" : "game", `<div class="game ${wide ? "tela" : ""}"><div class="head">
+  // "Tela cheia": as fileiras de números saem de baixo de cada geleco e ocupam a largura toda. Deitado, fica igual a "Colunas".
+  const plan = desk() === "tela" && flatScreen.matches ? "colunas" : desk(), wide = plan === "tela", big = plan === "classico", rows = (i) => `<div class="nums" id="nums${i}"></div>`;
+  frame(`game-${plan}`, `<div class="game ${plan}"><div class="head">
     <header class="bar">${logo()}<button class="pill" data-do="invite" id="codepill"></button><span class="sp"></span>${muteBtn()}<button class="pill" data-do="menu">${T.menu}</button></header><div id="strip" hidden></div></div>
     <div class="cols" id="cols"><section id="others" aria-label="${T.others}"></section>
       <section id="center" aria-label="${T.center}"><div id="event" aria-live="polite"></div><div id="table"></div><div id="call"></div></section>
-      <section id="board" aria-label="${T.board}"><div class="frame"><div id="mine" class="mine"></div><p id="lesson" role="status"></p><div id="lanes"><i id="wallpaper"></i>${[0, 1, 2, 3, 4, 5].map((i) => `<div class="gap" id="gap${i}"></div>${i < 5 ? `<div class="lane"><div class="top" id="top${i}"></div><div class="hint5" id="hint${i}"></div>${wide ? "" : rows(i)}</div>` : ""}`).join("")}</div>${wide ? `<div id="grid">${[0, 1, 2, 3, 4].map((i) => `<div class="line"><i class="ord" aria-hidden="true">${i + 1}</i>${rows(i)}</div>`).join("")}</div>` : ""}<div id="notes"></div></div></section></div></div>`);
+      <section id="board" aria-label="${T.board}"><div class="frame"><div id="mine" class="mine"></div><p id="lesson" role="status"></p>${big ? "" : `<div id="lanes"><i id="wallpaper"></i>${[0, 1, 2, 3, 4, 5].map((i) => `<div class="gap" id="gap${i}"></div>${i < 5 ? `<div class="lane"><div class="top" id="top${i}"></div><div class="hint5" id="hint${i}"></div>${wide ? "" : rows(i)}</div>` : ""}`).join("")}</div>${wide ? `<div id="grid">${[0, 1, 2, 3, 4].map((i) => `<div class="line"><i class="ord" aria-hidden="true">${i + 1}</i>${rows(i)}</div>`).join("")}</div>` : ""}`}<div id="notes"></div></div></section></div></div>`);
   put("#codepill", T.room(S.code));
   renderStrip();
 
   const at = S.players.findIndex((p) => p.id === S.me);
   const others = S.players.map((_, i) => S.players[(at + i) % S.players.length]).slice(1);
   $("#cols").dataset.n = others.length;
-  put("#others", others.map((p) => stand(p)).join(""));
+  put("#others", others.map(big ? bigStand : stand).join(""));
 
   const last = S.log.filter((e) => e.t !== "reveal" || e === S.log.at(-1)).at(-1);
   const watch = '<span class="timer"><span class="clock" data-clock hidden></span><span class="timebar" data-bar hidden><i></i></span></span>', waiting = S.phase === "pick" && S.step === "own" ? S.players.filter((p) => !p.left && p.tiles.length < 5) : [];
@@ -839,7 +900,7 @@ function openSettings() {
     <label class="opt line"><b>${T.sound}</b><input type="checkbox" role="switch" class="toggle" data-sound ${muted ? "" : "checked"}></label>
     <label class="opt"><b>${T.volume}</b><input type="range" min="0" max="100" step="5" value="${volume}" data-volume ${muted ? "disabled" : ""}></label>
     <label class="opt line"><b>${T.tips}<small>${T.tipsInfo}</small></b><input type="checkbox" role="switch" class="toggle" data-tips ${store.get("semdicas") ? "" : "checked"}></label>
-    <div class="opt"><b>${T.desk}</b><div class="seg desks" role="group" aria-label="${T.desk}">${["colunas", "tela"].map((k) => `<button data-do="desk" data-v="${k}" aria-pressed="${(store.get("mesa") ?? "colunas") === k}"><i class="mini ${k}" aria-hidden="true">${"<u></u>".repeat(5)}</i>${T.desks[k]}</button>`).join("")}</div></div>
+    <div class="opt"><b>${T.desk}</b><div class="seg desks" role="group" aria-label="${T.desk}">${DESKS.map((k) => `<button data-do="desk" data-v="${k}" aria-pressed="${desk() === k}"><i class="mini ${k}" aria-hidden="true">${"<u></u>".repeat(5)}</i>${T.desks[k]}</button>`).join("")}</div></div>
     ${clockRows()}
     <div class="menu"><button data-do="tutorial">${T.how}</button><button data-do="rules">${T.rules}</button></div>`);
   dlg.scrollTop = at;
@@ -1027,7 +1088,7 @@ const DO = {
   },
   by(d) { pick.by = Number(d.id); render(); },
   back() { pick.cmp = false; render(); },
-  tocmp() { pick.cmp = true; render(); show("#lanes"); },
+  tocmp() { pick.cmp = true; render(); show($("#lanes") ? "#lanes" : "#mine"); },
   pos: () => send("ask", { n: pick.n, kind: "pos", by: pick.by }),
   cmp: (d) => send("ask", { n: pick.n, kind: "cmp", by: pick.by, slot: Number(d.slot) }),
   cross(d) {
@@ -1110,7 +1171,7 @@ document.addEventListener("submit", (e) => {
 
 // Só se mexe o que está à vista: o resto fica parado até a pessoa rolar a página.
 const seen = new IntersectionObserver((list) => { for (const e of list) e.target.classList.toggle("off", !e.isIntersecting); }, { rootMargin: "60px" });
-new MutationObserver(() => { seen.disconnect(); for (const el of document.querySelectorAll(".stand, #lanes, #table, .banner, .roomcard")) seen.observe(el); }).observe(app, { childList: true, subtree: true });
+new MutationObserver(() => { seen.disconnect(); for (const el of document.querySelectorAll(".stand, #lanes, .mine .scene, #table, .banner, .roomcard")) seen.observe(el); }).observe(app, { childList: true, subtree: true });
 // Piscadas e olhares: cada geleco à vista pisca (os olhos todos juntos) a cada poucos segundos e às vezes espia para o lado.
 // Só alguns por vez, em vez de dezenas de animações constantes.
 const flick = (el, act, ms) => { el.classList.add(act); setTimeout(() => el.classList.remove(act), ms); };

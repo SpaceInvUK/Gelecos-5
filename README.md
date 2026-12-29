@@ -31,11 +31,12 @@ Português, italiano e inglês. Cada aparelho segue o próprio idioma, mesmo com
 - **Meio da mesa**: cada peça aparece uma vez só, e uma vaga pulsante mostra onde o próximo geleco vai cair e ficar.
 - **Nunca tela em branco**: se o 3D falhar ou parar de desenhar, um vigia troca para a versão 2D; se nem ela desenhar,
   ficam botões simples.
-- **Prancheta em colunas**: uma coluna para cada geleco seu, do menor para o maior, com os 12 números da cor dele embaixo. Os
+- **Colunas**: uma coluna para cada geleco seu, do menor para o maior, com os 12 números da cor dele embaixo. Os
   que já contaram onde encaixam ficam entre as colunas; as respostas sobre pontinhos (= ou ≠), sob o geleco. Deitado, cada
   coluna vira uma linha.
-- **Dois desenhos da prancheta**, em Configurações: "Colunas" (o de fábrica) e "Tela cheia", com as fileiras de números na
-  largura toda, para rolar menos. A escolha fica no aparelho. Só um é desenhado por vez; deitado, os dois são iguais.
+- **Três desenhos da mesa**, em Configurações: "Clássico" (o de fábrica: mesas altas, gelecos grandes, dicas em cartões e os 60
+  números juntos), "Tela cheia" (tudo mais baixo, para rolar menos) e "Colunas". A escolha fica no aparelho, e só um é
+  desenhado por vez. Deitado, "Tela cheia" fica igual a "Colunas".
 - **Quem riscou**: roxo escuro é você, cinza é "Riscar tudo que eu vejo", amarelo é o modo Rookie. A legenda fica embaixo.
 - **Bots** completam a mesa para 2, 3 ou 4, até para quem joga sozinho, e cedem o lugar quando chega alguém.
 - **Fim de partida** com medalhas, tempo, rodadas, peças reais, chutes e números de cada pessoa.

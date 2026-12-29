@@ -504,8 +504,8 @@ dialog[data-kind=fim] { text-align: center; } dialog[data-kind=fim] .row { justi
   #notes { gap: 3px; padding-block: 3px 4px; } #notes .btn { padding-block: 3px; min-height: 30px; font-size: 12px; padding-inline: 9px; } #notes .link { padding-inline: 4px; min-height: 28px; }
 }
 @media (max-width: 340px) { .home .bar .btn { font-size: 13px; padding-inline: 7px !important; } }
-/* só se mexem os gelecos de quem está na vez, os meus e os do meio */
-.stand:not(.turn) .seats .jelly:not(.party) .hop, .stand:not(.turn) .seats .jelly:not(.party) .bod { animation: none; }
+/* nas mesas compactas, só se mexem os gelecos de quem está na vez, os meus e os do meio */
+.game:not(.classico) .stand:not(.turn) .seats .jelly:not(.party) .hop, .game:not(.classico) .stand:not(.turn) .seats .jelly:not(.party) .bod { animation: none; }
 @media (max-width: 480px) { #strip { min-height: 95px; } } /* a mesma altura em todas as vezes: a prancheta não pula */
 #strip > .btn { grid-column: 3; } #strip > div:not(.timebar) { grid-column: 2; } #strip > .clock { grid-column: 1; }
 /* prancheta "tela cheia": gelecos em cima, 5 fileiras largas embaixo, tudo mais baixo para caber numa tela só */
@@ -518,3 +518,92 @@ dialog[data-kind=fim] { text-align: center; } dialog[data-kind=fim] .row { justi
   .tela #strip { min-height: 80px; } .tela #strip.mine b { font-size: 15px; } .tela #strip .step { font-size: 10px; margin-right: 3px; } .tela .top { height: 54px; } .tela .top .jelly { height: 50px; } .tela #wallpaper { height: 57px; } .tela .hint5 { height: 25px; padding: 0; }
   .tela #lanes { padding-top: 3px; } .tela #notes { padding-block: 4px 6px; gap: 3px; } .tela .tools .btn { min-height: 38px; }
 }
+
+/* ---------- prancheta "Clássico", a de fábrica: mesas altas, gelecos grandes, dicas em cartões e as 60 casas juntas ---------- */
+/* desfaz o que as mesas compactas dos outros dois desenhos mudam */
+.classico .stand { display: block; } .classico .stand h3 { border-right: 0; text-align: left; } .classico .stand h3 > * { max-width: none; } .classico .stand h3 > span:nth-child(2) { font-size: inherit; } .classico .stand h3 small { font-size: 14px; white-space: normal; } .classico .stand .ava { width: 34px; height: 34px; } .classico .stand .ava .jelly { width: 27px; } .classico .stand .rookie { font-size: 12px; padding: 4px 8px; } .classico .scene { border-bottom: 0; }
+@keyframes nudge { 0%, 70%, 100% { transform: none; } 76% { transform: scale(1.12, .86); } 84% { transform: translateY(-13%) scale(.93, 1.08); } 91% { transform: scale(1.1, .9); } 96% { transform: scale(.98, 1.03); } }
+.classico .stand h3 .clock.long { font-size: 12.5px; }
+.classico .know { border: 2px solid #ffffffb0; background: #ffffff26; color: #fff; border-radius: 99px; font: 700 15px/1 "Baloo 2", sans-serif; padding: 2px 12px 0; min-height: 34px; white-space: nowrap; }
+.classico .cols { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); margin-top: 6px; }
+.classico .cols > * { min-width: 0; }
+.classico #others { display: grid; gap: 10px; align-content: start; }
+.classico .stand { background: #fff; border: 3px solid var(--ink); border-radius: 22px; overflow: hidden; box-shadow: 0 4px 0 #2a1c4a2e; }
+.classico .stand.turn { box-shadow: 0 0 0 5px var(--sun), 0 0 0 8px var(--ink); }
+.classico .stand.turn h3 { background: linear-gradient(#ffe97a, #ffcf33); }
+.classico .stand h3 .clock { width: 32px; height: 32px; font-size: 16px; margin-left: 2px; }
+.classico .stand h3 { display: flex; align-items: center; gap: 7px; padding: 5px 10px; min-height: 40px; line-height: 1.1; }
+.classico .stand h3 > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 30px; }
+.classico .stand h3 .rookie { flex: none; }
+.classico .stand h3 small { margin-left: auto; text-align: right; line-height: 1.1; }
+.classico .stand.gone .seats, .classico .stand.gone .hints { opacity: .5; }
+.classico .scene { padding: 10px 7px 0; }
+.classico .seats, .classico .hints { display: grid; max-width: 580px; margin: 0 auto; }
+.classico .seats { align-items: end; margin-bottom: -5px; position: relative; z-index: 1; }
+.classico .seats > div, .classico .seats > button { display: grid; justify-items: center; }
+.classico .seats .jelly { max-width: 66px; }
+.classico .shelf { height: 18px; background: linear-gradient(#f0c48a 0 7px, #cf9350 7px 15px, #a86f34 15px); display: flex; justify-content: space-between; align-items: center; padding: 0 9px; position: relative; }
+.classico .shelf b { font-size: 15px; line-height: 1; color: #4b2c0c; position: relative; top: 1px; }
+.classico .hints { grid-template-rows: 100%; box-sizing: content-box; padding: 5px 0; height: 44px; width: calc(100% - 14px); }
+.classico .mine h3 { display: flex; align-items: center; gap: 8px; padding: 4px 12px; min-height: 44px; font: 400 19px/1.1 var(--fun); color: #fff; background: linear-gradient(#a06bff, #7440ec); }
+.classico .mine h3 > span:nth-child(2) { text-shadow: var(--toon); }
+.classico .mine h3 .pill { min-height: 34px; padding: 1px 14px; color: var(--ink); font-family: "Baloo 2", sans-serif; }
+.classico .mine h3 small { color: #fff; margin-left: auto; text-align: right; line-height: 1.1; }
+.classico .line { display: grid; align-items: end; width: 100%; max-width: 600px; margin: 0 auto; }
+.classico .line > div { min-width: 0; display: grid; justify-items: center; }
+.classico .mine .scene { padding: 0 14px; height: min(103px, 22.8vw + 3px); display: grid; align-items: end; }
+.classico .mine .scene .line { position: relative; z-index: 1; margin-bottom: -6px; }
+.classico .mine .scene .jelly { max-width: 76px; }
+.classico .mine .scene .guest { max-width: 50px; }
+.classico .guest .bod { animation: none; }
+.classico .guest .hop { animation: nudge 3.1s ease-in-out var(--d) infinite; }
+.classico .mine .shelf { height: 38px; padding: 0 14px; background: linear-gradient(#f0c48a 0 9px, #cf9350 9px 33px, #a86f34 33px); }
+.classico .mine .shelf > b { position: absolute; left: 3px; top: 9px; font-size: 16px; }
+.classico .mine .shelf > b:last-child { left: auto; right: 2px; }
+.classico .tag { border: 3px solid; border-radius: 9px; background: #fff; min-width: 38px; height: 28px; padding: 0 5px; font-weight: 800; font-size: 20px; line-height: 23px; }
+.classico .tag.blank { border: 0; background: none; color: #5d3a12; font-size: 18px; opacity: .75; }
+.classico .tag.c0 { border-color: var(--c0); }
+.classico .tag.c1 { border-color: var(--c1); }
+.classico .tag.c2 { border-color: var(--c2); }
+.classico .tag.c3 { border-color: var(--c3); }
+.classico .tag.c4 { border-color: var(--c4); }
+.classico .tray { background: #f6f1fd; padding: 5px 14px; height: 78px; display: grid; align-items: center; }
+.classico .tray p { text-align: center; color: var(--soft); font-size: 14px; font-weight: 600; line-height: 1.2; text-wrap: balance; }
+.classico .piles { position: relative; width: 100%; max-width: 600px; height: 68px; margin: 0 auto; }
+.classico .piles > div { position: absolute; top: 0; height: 100%; padding: 0 1px; }
+.classico .hints > div { min-width: 0; height: 100%; padding: 0 1px; }
+.classico #center { background: #fff; border: 3px solid var(--ink); box-shadow: var(--lift); border-radius: 26px; padding: 8px 10px 10px; display: grid; gap: 8px; align-content: start; transition: background .3s; }
+.classico #center { position: relative; }
+.classico #center.lit { background: #fff3b5; }
+.classico #center.lit::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: 0 0 0 6px #ffb300, 0 0 36px 12px #ffd84dd0; animation: glow .75s ease-in-out infinite alternate; }
+.classico #center.lit #table { background: radial-gradient(closest-side, #fffbe0, #ffe06a); box-shadow: inset 0 -5px 0 #f0b92e; }
+.classico #event { min-height: 44px; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; align-items: center; gap: 2px 8px; text-align: center; font-size: 15.5px; }
+.classico #table { display: grid; grid-template-columns: repeat(6, minmax(0, 76px)); justify-content: center; gap: 4px; min-height: 60px; align-items: end; background: radial-gradient(closest-side, #b4f5df, #6fdcbd); border: 3px solid var(--ink); border-radius: 40px; padding: 10px 14px 6px; box-shadow: inset 0 -5px 0 #45b998; }
+.classico #table .hint { grid-column: 1 / -1; text-align: center; }
+.classico #table .tap.on { background: var(--sun); }
+.classico #notes { display: grid; gap: 8px; padding: 10px 8px 12px; }
+.classico .twelve .cell { min-height: 56px; }
+.classico .twelve .cell b { font-size: 21px; }
+.classico .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; }
+.classico .cell { border: 0; padding: 0; min-height: 42px; border-radius: 11px; box-shadow: inset 0 -3px 0 #2a1c4a26; transition: transform .1s; color: var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; position: relative; }
+.classico .cell b { font-weight: 800; font-size: 17px; }
+.classico .cell i { font: 800 12px/8px system-ui; }
+.classico .cell.c0 { background: #74d98b; }
+.classico .cell.c1 { background: #ffa8d2; }
+.classico .cell.c2 { background: #79cdf8; }
+.classico .cell.c3 { background: #ff8a85; }
+.classico .cell.c4 { background: #ffb74d; }
+.classico .final.mine { background: linear-gradient(#ff9a3d, #ffd84d); }
+.classico .demo.cells .cell { width: 44px; height: 54px; }
+@media (min-width: 640px) { .classico [data-n="2"] #others, .classico [data-n="3"] #others { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 900px) and (min-height: 560px) { .classico .cols { grid-template: "o b" auto "c b" 1fr / minmax(0, 1fr) minmax(410px, 480px); gap: 14px; } .classico #others { grid-area: o; } .classico #center { grid-area: c; align-self: start; } .classico #board { grid-area: b; } .classico [data-n="1"] #others .seats .jelly { max-width: 84px; } .classico #table { grid-template-columns: repeat(6, minmax(0, 96px)); } .classico .cell { min-height: 46px; } }
+@media (orientation: landscape) and (max-height: 559px) and (min-width: 560px) { .classico .cols { grid-template: "o c b" 1fr / minmax(0, 25fr) minmax(0, 36fr) minmax(0, 39fr); gap: 7px; margin-top: 2px; } .classico #others { grid-area: o; gap: 6px; } .classico #center { grid-area: c; align-self: start; } .classico #board { grid-area: b; } .classico [data-n] #others { grid-template-columns: minmax(0, 1fr); } .classico .stand { border-radius: 15px; } .classico .stand h3 { min-height: 28px; padding: 3px 7px; font-size: 14px; gap: 5px; } .classico .mine h3 { min-height: 32px; padding: 2px 9px; font-size: 14px; gap: 6px; } .classico .mine h3 .ava { display: none; } .classico .know { min-height: 26px; font-size: 13px; padding-inline: 10px; } .classico .mine h3 .pill { min-height: 26px; padding-block: 0; } .classico .stand h3 small { font-size: 11.5px; } .classico .stand .ava { width: 24px; height: 24px; } .classico .stand .ava .jelly { width: 19px; } .classico .stand .rookie { font-size: 10px; padding: 3px 6px; } .classico .scene { padding: 6px 6px 0; } .classico .mine .scene { padding: 0 12px; height: 65px; } .classico .mine .shelf { height: 28px; padding: 0 12px; background: linear-gradient(#f0c48a 0 6px, #cf9350 6px 24px, #a86f34 24px); } .classico .mine .shelf > b { top: 5px; } .classico .shelf { height: 13px; background: linear-gradient(#f0c48a 0 5px, #cf9350 5px 11px, #a86f34 11px); } .classico .shelf b { font-size: 12px; } .classico .seats .jelly { max-width: 42px; } .classico .mine .scene .jelly { max-width: 48px; } .classico .mine .scene .guest { max-width: 34px; } .classico .hints { height: 32px; padding: 3px 0; } .classico .tag { height: 21px; min-width: 30px; font-size: 15px; line-height: 17px; border-width: 2px; } .classico .tag.blank { font-size: 14px; } .classico .tray { padding: 2px 12px; height: 48px; } .classico .tray p { font-size: 11.5px; } .classico .piles { height: 44px; } .classico #center { padding: 5px 7px 8px; gap: 5px; border-radius: 16px; } .classico #event { font-size: 13px; line-height: 1.2; min-height: 32px; } .classico #table { padding: 6px 8px 3px; border-radius: 20px; gap: 2px; min-height: 48px; } .classico #board .hint { font-size: 11.5px; line-height: 1.15; } .classico #notes { gap: 4px; padding: 5px 5px 6px; } .classico .cell { min-height: 30px; border-radius: 7px; } .classico .grid .cell b { font-size: 14px; } .classico .grid .cell i { font-size: 10px; line-height: 6px; } .classico .grid { gap: 2px; } .classico .stand.turn h3 small { display: none; } }
+@media (max-width: 639px) { .classico [data-n="2"] #others, .classico [data-n="3"] #others { gap: 7px; } .classico [data-n="3"] #others h3 { min-height: 30px; padding-block: 2px; } .classico [data-n="3"] #others .ava { width: 26px; height: 26px; } .classico [data-n="3"] #others .ava .jelly { width: 21px; } .classico [data-n="3"] #others .scene { padding-top: 5px; } }
+@media (max-width: 370px) { .classico .mine h3 { font-size: 17px; } }
+@media (orientation: landscape) and (max-height: 400px) { .classico .mine h3 { min-height: 25px; padding-block: 1px; } .classico .know { min-height: 23px; } .classico .tray { height: 40px; padding-block: 1px; } .classico .piles { height: 38px; } .classico .cell { min-height: 24px; } .classico .mine .scene { height: 50px; } .classico .mine .scene .jelly { max-width: 40px; } .classico .mine .scene .guest { max-width: 30px; } .classico .mine .shelf { height: 25px; } .classico #notes { gap: 3px; padding-block: 3px 4px; } .classico #notes .btn { padding-block: 3px; min-height: 32px; font-size: 12px; padding-inline: 9px; } .classico #notes > :has([data-do=seen]) { flex-wrap: nowrap; gap: 6px; } .classico #notes .link { padding-inline: 4px; } }
+.classico .mine .line > div { position: relative; } .classico .ord { left: 50%; margin-left: -34px; } .classico .tag.blank { border: 0; background: none; color: #5d3a12; font-size: 20px; }
+.classico #lesson { border-top: 2.5px solid var(--ink); } .classico #notes { background: none; }
+@media (orientation: landscape) and (max-height: 559px) { .classico .ord { margin-left: -25px; } }
+.mini.classico { grid-template: 15px 1fr 1fr / 1fr 1fr; } .mini.classico u:first-child { grid-column: 1 / -1; }
+.classico .cell.x { background: #4b3d78; color: #b5a8da; --cut: #fff; } .classico .cell.s { background: #e3e6ee; color: #7f8598; --cut: #8a90a6; } .classico .cell.auto { background: #ffeaa0; color: #96761a; --cut: #d9a514; }
+@media (max-width: 380px) { .desks button { padding-inline: 4px !important; font-size: 14px; min-width: 0; } }

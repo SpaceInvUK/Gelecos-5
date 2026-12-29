@@ -36,7 +36,7 @@ const pt = {
   hurrySub: { think: "Risque o que não é seu. Depois, aperte Escolher.", choose: "Toque em um. Senão o computador escolhe.", clue: "Toque num geleco do meio da mesa.", ask: "Escolha uma das duas perguntas.", compare: "Toque no seu geleco, na prancheta." }, doing: { think: "Está pensando…", choose: "Está escolhendo um geleco…", clue: "Está pedindo a dica…" },
   settings: "Configurações", sound: "Som", volume: "Volume",
   readyTitle: "Descobriu os cinco?", readyOdd: "Opa, a fila está torta!", readySay: "Se um estiver errado, você derrete. Quer conferir antes?", readyYes: "Já sei! Declarar", readyNo: "Esperar e conferir",
-  desk: "Prancheta", desks: { colunas: "Colunas", tela: "Tela cheia" },
+  desk: "Prancheta", cluesHere: "Dicas de lugar entram na fila. As de pontinhos grudam aqui.", desks: { classico: "Clássico", colunas: "Colunas", tela: "Tela cheia" },
   level: "Nível dos bots", levels: { facil: "Fácil", normal: "Normal", esperto: "Esperto" }, levelInfo: { facil: "Esquecem dicas e se enrolam. Bom para começar.", normal: "Prestam mais atenção e chutam menos.", esperto: "Quase não erram e gritam fora da vez!" },
   train: "Treinar contra 1 bot", trainSub: "Sem relógio. Bom para a primeira vez!", meanwhile: "Enquanto isso, vá riscando.",
   tip: {
@@ -166,7 +166,7 @@ const it = {
   hurrySub: { think: "Barra ciò che non è tuo. Poi premi Scegli.", choose: "Toccane uno. Se no sceglie il computer.", clue: "Tocca un geleco al centro del tavolo.", ask: "Scegli una delle due domande.", compare: "Tocca il tuo geleco sulla lavagnetta." }, doing: { think: "Sta pensando…", choose: "Sta scegliendo un geleco…", clue: "Sta chiedendo l’indizio…" },
   settings: "Impostazioni", sound: "Audio", volume: "Volume",
   readyTitle: "Li hai scoperti tutti?", readyOdd: "Ops, la fila è storta!", readySay: "Se uno è sbagliato, ti sciogli. Vuoi ricontrollare?", readyYes: "Lo so! Dichiaro", readyNo: "Aspetto e ricontrollo",
-  desk: "Lavagnetta", desks: { colunas: "Colonne", tela: "Schermo intero" },
+  desk: "Lavagnetta", cluesHere: "Gli indizi di posto entrano nella fila. Quelli sui puntini si attaccano qui.", desks: { classico: "Classico", colunas: "Colonne", tela: "Schermo intero" },
   level: "Livello dei bot", levels: { facil: "Facile", normal: "Normale", esperto: "Furbo" }, levelInfo: { facil: "Dimenticano gli indizi e si confondono. Ideale per iniziare.", normal: "Più attenti, e tirano meno a caso.", esperto: "Non sbagliano quasi mai e gridano fuori turno!" },
   train: "Allenati contro 1 bot", trainSub: "Senza orologio. Perfetto per iniziare!", meanwhile: "Intanto, cancella.",
   tip: {
@@ -297,7 +297,7 @@ const en = {
   hurrySub: { think: "Cross out what isn’t yours, then press Pick one.", choose: "Tap one, or the computer picks for you.", clue: "Tap a geleco in the middle.", ask: "Choose one of the two questions.", compare: "Tap your geleco on your board." }, doing: { think: "Thinking…", choose: "Picking a geleco…", clue: "Asking for a clue…" },
   settings: "Settings", sound: "Sound", volume: "Volume",
   readyTitle: "Cracked all five?", readyOdd: "Oops, the row is off!", readySay: "If one is wrong, you melt. Want to check first?", readyYes: "I know! Declare", readyNo: "Wait and check",
-  desk: "Board", desks: { colunas: "Columns", tela: "Full screen" },
+  desk: "Board", cluesHere: "Position clues join the row. Dot clues stick here.", desks: { classico: "Classic", colunas: "Columns", tela: "Full screen" },
   level: "Bot level", levels: { facil: "Easy", normal: "Normal", esperto: "Smart" }, levelInfo: { facil: "They forget clues and get muddled. Great to start with.", normal: "They pay more attention and guess less.", esperto: "They hardly ever slip, and shout out of turn!" },
   train: "Practise against 1 bot", trainSub: "No clock. Great for your first game!", meanwhile: "Meanwhile, cross things out.",
   tip: {
