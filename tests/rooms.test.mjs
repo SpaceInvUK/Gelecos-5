@@ -196,3 +196,21 @@ test("a preparação anda sozinha pela rede, com bots, e o relógio joga por que
   assert.ok(late.log.some((e) => e.t === "reveal" && e.p === late.me && e.auto), "a multidão veio sozinha e o computador escolheu");
   assert.ok(!late.log.some((e) => ["pos", "cmp"].includes(e.t) && e.p === late.me), "ninguém pede a dica por ela");
 });
+
+test("bot esperto declara fora da vez, e o nível aparece para todos", async () => {
+  const { rooms, url } = await boot(memoryStore(), { botPace: 0.002, times: { wheel: 5, intro: 0, draft: 20, think: 60, turn: 5, clue: 60, show: 0, lag: 0, air: 0 } });
+  let loud = 0;
+  for (let g = 0; g < 8 && !loud; g++) {
+    const a = new Client(url, `ana${g}`);
+    await a.send({ t: "create", name: "Ana" });
+    await a.act("bots", { total: 4, level: "esperto" });
+    assert.equal((await a.state((s) => s.players.length === 4)).level, "esperto");
+    await a.act("start");
+    let last = null;
+    const end = await a.state((s) => { if (s.phase === "over") return true; if (s.phase === "play") last = s; return false; });
+    if (end.winReason === "exact" && last.turnId !== end.winnerId) loud++;
+    a.ws.close();
+  }
+  assert.ok(loud > 0);
+  rooms.shutdown();
+});

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { beliefs, decide } from "../lib/bots.mjs";
+import { LEVELS, beliefs, certain, decide } from "../lib/bots.mjs";
 import { Diary, summarize } from "../lib/diary.mjs";
 import { deal } from "./deal.mjs";
 import { act, addPlayer, joinable, newRoom, people, viewFor } from "../lib/game.mjs";
@@ -80,4 +80,30 @@ test("com partidas suficientes, os bots passam a imitar as pessoas", () => {
   for (let i = 0; i < 40; i++) diary.add({ i: `n${i}`, b: 0, r: 8, s: 400, p: [[7, 1, 20, 1, 15], [8, 2, 10, 0, 15]] });
   assert.ok(diary.habits().pos > first.pos + 0.15);
   assert.ok(diary.habits().bold > first.bold);
+});
+
+test("cada nível de bot é mais forte que o anterior, e só o esperto grita fora da vez", () => {
+  const right = {};
+  for (const level of Object.keys(LEVELS)) {
+    let turns = 0, wrong = 0;
+    for (let g = 0; g < 60; g++) {
+      const room = table(3, g * 17 + 5);
+      act(room, 1, "bots", { total: 3, level }, ctx);
+      act(room, 1, "start", {}, ctx);
+      deal(room);
+      for (let k = 0; room.phase === "play" && k < 400; k++) {
+        const loud = room.players.find((q) => certain(room, q));
+        if (loud) { assert.equal(level, "esperto"); act(room, loud.id, "declare", { nums: certain(room, loud) }, ctx); continue; }
+        const p = room.step === "final" ? room.players.find((q) => !q.out) : room.players[room.turn], { a, args } = decide(room, p);
+        act(room, p.id, a, args, ctx);
+      }
+      assert.equal(room.phase, "over");
+      turns += Math.max(...room.players.map((p) => p.tally.turns)); wrong += room.players.filter((p) => p.out).length;
+    }
+    right[level] = { turns, wrong };
+  }
+  assert.ok(right.facil.wrong > right.normal.wrong && right.normal.wrong > right.esperto.wrong, JSON.stringify(right));
+  assert.ok(right.facil.turns > right.esperto.turns, JSON.stringify(right));
+  const room = table(2);
+  assert.throws(() => act(room, 1, "bots", { total: 2, level: "genio" }, ctx), /badAction/);
 });

@@ -34,6 +34,8 @@ Português, italiano e inglês. Cada aparelho segue o próprio idioma, mesmo com
 - **Prancheta em colunas**: uma coluna para cada geleco seu, do menor para o maior, com os 12 números da cor dele embaixo. Os
   que já contaram onde encaixam ficam entre as colunas; as respostas sobre pontinhos (= ou ≠), sob o geleco. Deitado, cada
   coluna vira uma linha.
+- **Dois desenhos da prancheta**, em Configurações: "Colunas" (o de fábrica) e "Tela cheia", com as fileiras de números na
+  largura toda, para rolar menos. A escolha fica no aparelho. Só um é desenhado por vez; deitado, os dois são iguais.
 - **Quem riscou**: roxo escuro é você, cinza é "Riscar tudo que eu vejo", amarelo é o modo Rookie. A legenda fica embaixo.
 - **Bots** completam a mesa para 2, 3 ou 4, até para quem joga sozinho, e cedem o lugar quando chega alguém.
 - **Fim de partida** com medalhas, tempo, rodadas, peças reais, chutes e números de cada pessoa.
@@ -79,8 +81,11 @@ A multidão nunca pode ficar vazia (`public/turn.js`):
 
 ## Bots e dados de jogo
 
-Os bots (`lib/bots.mjs`) só usam o que uma pessoa veria naquele lugar. Deixam passar números, esquecem dicas e às vezes
-declaram em dúvida. `MISS`, `DEAF` e `SLIP` regulam a distração.
+Os bots (`lib/bots.mjs`) só usam o que uma pessoa veria naquele lugar. Quem cria a sala escolhe o nível, regulado em `LEVELS`:
+
+- **Fácil**: deixa passar números, esquece dicas e às vezes declara em dúvida. É o do treino.
+- **Normal**: mais atento, chuta menos.
+- **Esperto**: quase não se distrai, escolhe a melhor pergunta e declara fora da vez quando tem certeza.
 
 Cada partida terminada vira uma linha curta (`lib/diary.mjs`): rodadas, duração, tipo de dica, riscos, declarações e tempo por
 turno. Não há nome, sala nem aparelho. As médias ficam abertas em `/api/dados`, e os bots se ajustam a elas a partir de 8
@@ -102,6 +107,7 @@ Quando o token vencer, gere outro e troque o valor.
 |---|---|
 | `partida`, `dia` | código sorteado e data |
 | `jogadores`, `bots` | tamanho da mesa e quantos eram bots |
+| `nivel` | nível dos bots; vazio sem bots |
 | `relogio` | `padrao`, `desligado` ou os segundos escolhidos: riscar-escolher-dica |
 | `rodadas`, `segundos` | duração |
 | `fim` | `acertou` ou `sobrou` (os outros erraram ou saíram) |

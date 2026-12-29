@@ -336,7 +336,7 @@ select.box { min-width: 0; appearance: none; text-align: center; text-align-last
 /* quem riscou: a pessoa (escuro), o botão "tudo que eu vejo" (cinza claro) ou o modo Rookie (amarelo) */
 .cell.x { background: #4b3d78; color: #b5a8da; --cut: #fff; } .cell.s { background: #e3e6ee; color: #7f8598; --cut: #8a90a6; } .cell.auto { background: #ffeaa0; color: #96761a; --cut: #d9a514; }
 .cell:is(.x, .s, .auto)::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(to top right, transparent calc(50% - 1.5px), var(--cut) calc(50% - 1.5px) calc(50% + 1.5px), transparent calc(50% + 1.5px)); }
-#lanes .cell { width: 100%; min-height: 28px; flex-direction: row; gap: 5px; border-radius: 9px; } #lanes .cell b { font-size: 18px; } #lanes .cell i { min-width: 15px; text-align: left; font-size: 12px; } #lanes .cell.on { outline: 4px solid var(--grape); outline-offset: -1px; z-index: 1; }
+#board .nums .cell { width: 100%; min-height: 28px; flex-direction: row; gap: 5px; border-radius: 9px; } #board .nums .cell b { font-size: 18px; } #board .nums .cell i { min-width: 15px; text-align: left; font-size: 12px; } #board .nums .cell.on { outline: 4px solid var(--grape); outline-offset: -1px; z-index: 1; }
 .tools { justify-content: space-between; flex-wrap: nowrap; min-width: 0; padding: 2px 4px 0; } .tools .btn { min-width: 0; } .tools .link { flex: none; }
 .grid.mini .cell { min-height: 32px; } .grid.mini .cell b { font-size: 14px; }
 
@@ -459,7 +459,7 @@ dialog[data-kind=fim] { text-align: center; } dialog[data-kind=fim] .row { justi
   #others { grid-area: o; } #center { grid-area: c; align-self: start; } #board { grid-area: b; }
   .stand { grid-template-columns: 74px minmax(0, 1fr); } .seats .jelly { max-width: 58px; } .hints { height: 36px; } .stand h3 > span:nth-child(2) { font-size: 15px; }
   #table { grid-template-columns: repeat(6, minmax(0, 96px)); }
-  #lanes .cell { min-height: 33px; } .top .jelly { max-width: 62px; }
+  #board .nums .cell { min-height: 33px; } .top .jelly { max-width: 62px; }
 }
 /* celular deitado: vizinhos à esquerda, mesa no meio, a sua board à direita, tudo à vista */
 @media (orientation: landscape) and (max-height: 559px) and (min-width: 560px) {
@@ -478,7 +478,7 @@ dialog[data-kind=fim] { text-align: center; } dialog[data-kind=fim] .row { justi
   #lesson { min-height: 32px; font-size: 11.5px; padding: 1px 8px; line-height: 1.12; }
   #lanes { flex-direction: column; gap: 3px; padding: 3px 4px 0; } #wallpaper { bottom: 0; right: auto; width: 42px; height: auto; border: 0; border-right: 4px solid #cf9350; } .lane { flex: none; display: grid; grid-template-columns: 38px 34px minmax(0, 1fr); align-items: center; gap: 3px; } .top { height: 34px; } .top .jelly { max-width: 34px; height: 34px; } .top .tag { bottom: -3px; right: -4px; } .ord { width: 14px; height: 14px; font-size: 10px; line-height: 14px; } .hint5 { height: 28px; padding: 0; } .nums { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px; }
   .gap { width: auto; margin: -3px 0 0; } .gap.has { width: auto; margin: 0; padding: 0 0 0 2px; display: flex; } .gap svg { width: 20px; height: 22px; }
-  #lanes .cell { flex-direction: column; min-height: 31px; border-radius: 7px; gap: 0; } #lanes .cell b { font-size: 13.5px; } #lanes .cell i { font-size: 10px; line-height: 6px; min-width: 0; } .legend { font-size: 11px; } .legend .cell { width: 18px; min-height: 13px !important; }
+  #board .nums .cell { flex-direction: column; min-height: 31px; border-radius: 7px; gap: 0; } #board .nums .cell b { font-size: 13.5px; } #board .nums .cell i { font-size: 10px; line-height: 6px; min-width: 0; } .legend { font-size: 11px; } .legend .cell { width: 18px; min-height: 13px !important; }
   .chip { min-width: 20px; padding-inline: 1px; } .chip b { font-size: 12px; } .chip em { margin-inline: -1px; } .pips u { width: 4px; height: 4px; }
   #center { padding: 5px 7px 8px; gap: 5px; border-radius: 16px; } #event { font-size: 13px; line-height: 1.2; min-height: 32px; } #table { padding: 6px 8px 3px; border-radius: 20px; gap: 2px; min-height: 48px; }
   #call { font-size: 14.5px; line-height: 1.2; gap: 5px 10px; } #call > .then { font-size: 16px; } .flash { font-size: 25px; } #call .btn { padding: 5px 8px; min-height: 42px; font-size: 15px; } #call .btn small { font-size: 11.5px; } #call .link { min-height: 32px; padding: 4px; } #call .seg button { min-height: 32px; padding: 2px 9px; }
@@ -500,7 +500,7 @@ dialog[data-kind=fim] { text-align: center; } dialog[data-kind=fim] .row { justi
 @media (max-width: 370px) { .home .pursebtn { font-size: 14.5px; gap: 3px; padding-inline: 8px !important; } .kinds button { padding-inline: 9px; } .kinds b { font-size: 16px; } .home .bar .btn { font-size: 14.5px; padding-inline: 9px; white-space: nowrap; } .home .bar .mine { margin-left: 5px; } .home .bar .coin { width: 18px; height: 18px; } #strip .btn { font-size: 15px; } #strip.mine b { font-size: 16px; } #strip small { font-size: 12.5px; } .mine h3 { font-size: 17px; } }
 /* celular pequeno deitado: a board inteira, com o botão, cabe na tela */
 @media (orientation: landscape) and (max-height: 400px) {
-  .mine h3 { min-height: 25px; padding-block: 0; } .know { min-height: 22px; } #lanes .cell { min-height: 28px; } .top { height: 30px; } .top .jelly { height: 30px; } .frame { border-width: 2.5px; }
+  .mine h3 { min-height: 25px; padding-block: 0; } .know { min-height: 22px; } #board .nums .cell { min-height: 28px; } .top { height: 30px; } .top .jelly { height: 30px; } .frame { border-width: 2.5px; }
   #notes { gap: 3px; padding-block: 3px 4px; } #notes .btn { padding-block: 3px; min-height: 30px; font-size: 12px; padding-inline: 9px; } #notes .link { padding-inline: 4px; min-height: 28px; }
 }
 @media (max-width: 340px) { .home .bar .btn { font-size: 13px; padding-inline: 7px !important; } }
@@ -508,3 +508,13 @@ dialog[data-kind=fim] { text-align: center; } dialog[data-kind=fim] .row { justi
 .stand:not(.turn) .seats .jelly:not(.party) .hop, .stand:not(.turn) .seats .jelly:not(.party) .bod { animation: none; }
 @media (max-width: 480px) { #strip { min-height: 95px; } } /* a mesma altura em todas as vezes: a prancheta não pula */
 #strip > .btn { grid-column: 3; } #strip > div:not(.timebar) { grid-column: 2; } #strip > .clock { grid-column: 1; }
+/* prancheta "tela cheia": gelecos em cima, 5 fileiras largas embaixo, tudo mais baixo para caber numa tela só */
+#grid { display: grid; gap: 3px; padding: 2px 6px 0; background: #f6f1fd; } #grid .line { display: grid; grid-template-columns: 17px minmax(0, 1fr); align-items: center; gap: 3px; } #grid .ord { position: static; width: 17px; height: 17px; line-height: 17px; font-size: 12px; font-style: normal; } #grid .nums { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; }
+#board #grid .nums .cell { flex-direction: column; gap: 0; min-height: clamp(33px, 4.6vh, 46px); border-radius: 9px; } #board #grid .nums .cell b { font-size: 17px; line-height: 1.05; } #board #grid .nums .cell i { min-width: 0; font-size: 11px; line-height: 8px; }
+.desks button { display: grid; justify-items: center; gap: 5px; } .mini { width: 46px; height: 38px; display: grid; gap: 3px; } .mini.colunas { grid-template-columns: repeat(5, 1fr); } .mini u { border-radius: 3px; background: #7be08f; border: 1.5px solid var(--ink); } .mini u:nth-child(2) { background: #ffa8d2; } .mini u:nth-child(3) { background: #79cdf8; } .mini u:nth-child(4) { background: #ff7d78; } .mini u:nth-child(5) { background: #ffb74d; }
+@media (max-width: 639px) {
+  .tela .hints { height: 22px; padding-block: 0; } .tela .scene { padding-top: 2px; border-bottom-width: 4px; } .tela .seats .jelly { max-width: 42px; } .tela #others, .tela .cols { gap: 5px; } .tela .head { gap: 0; }
+  .tela #event { min-height: 34px; font-size: 14px; line-height: 1.15; } .tela #center { padding-block: 2px 5px; gap: 3px; } .tela .mine h3 { min-height: 36px; padding-block: 2px; } .tela .know { min-height: 28px; padding-block: 0; } .tela #lesson { min-height: 38px; font-size: 13.5px; padding-block: 2px; line-height: 1.15; }
+  .tela #strip { min-height: 80px; } .tela #strip.mine b { font-size: 15px; } .tela #strip .step { font-size: 10px; margin-right: 3px; } .tela .top { height: 54px; } .tela .top .jelly { height: 50px; } .tela #wallpaper { height: 57px; } .tela .hint5 { height: 25px; padding: 0; }
+  .tela #lanes { padding-top: 3px; } .tela #notes { padding-block: 4px 6px; gap: 3px; } .tela .tools .btn { min-height: 38px; }
+}

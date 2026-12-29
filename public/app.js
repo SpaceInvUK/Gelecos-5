@@ -257,7 +257,7 @@ function update(next) {
   const was = before && before.game === S.game && before.turnId === S.me && before.step === "reveal" && before.called;
   if (choosing && S.called && !was && !turn.isOpen && !calling && callCrowd()) DO.openturn();
   if (training && S.phase === "lobby" && S.hostId === S.me) {
-    if (S.players.length < 2) send("bots", { total: 2 }); else { training = false; send("start"); }
+    if (S.players.length < 2) send("bots", { total: 2, level: "facil" }); else { training = false; send("start"); }
     return;
   }
   // Quem chega como convidado vê o tutorial enquanto espera; quem criou a sala, ao soltar os gelecos.
@@ -544,6 +544,7 @@ function qrSvg(text) {
 const invite = () => `<div class="invite">${qrSvg(inviteUrl())}<div><p>${T.roomCode}</p><strong class="bigcode">${S.code}</strong>
   <button class="btn small alt" data-do="share">${navigator.share ? T.sendInvite : T.copyLink}</button></div></div>`;
 
+const LEVELS = ["facil", "normal", "esperto"];
 function renderLobby() {
   frame("lobby", `<section class="lobby"><header class="bar">${logo()}<span class="sp"></span><span class="mypurse">${purseBtn()}</span><button class="pill" data-do="leave">${T.leave}</button>${gearBtn()}</header>
     <div class="side"><h2>${T.invite}</h2><div id="inv" class="card"></div></div>
@@ -552,10 +553,10 @@ function renderLobby() {
   const host = S.hostId === S.me, n = S.players.length;
   put("#inv", `<p class="kindtag">${S.open ? `🌍 <b>${T.isPublic}</b> ${T.publicInfo}` : `🔒 <b>${T.isPrivate}</b> ${T.privateInfo}`}</p>${invite()}<p class="hint">${T.scan}</p>`);
   put("#count", T.inRoom(n));
-  put("#people", S.players.map((p) => `<li class="seat w-${p.look.wall}">${badge(p)}<span class="hero">${jelly(p.look.avatar, 0, { gear: p.look.gear, label: "", mood: p.online || p.bot ? "feliz" : "susto" })}</span><span class="who"><b>${esc(p.name)}</b><small>${p.id === S.me ? `${T.youTag} ` : ""}${p.bot ? T.botReady : p.online ? (p.id === S.hostId ? T.madeRoom : T.ready) : T.offline}</small></span>
+  put("#people", S.players.map((p) => `<li class="seat w-${p.look.wall}">${badge(p)}<span class="hero">${jelly(p.look.avatar, 0, { gear: p.look.gear, label: "", mood: p.online || p.bot ? "feliz" : "susto" })}</span><span class="who"><b>${esc(p.name)}</b><small>${p.id === S.me ? `${T.youTag} ` : ""}${p.bot ? `${T.levels[S.level]}. ${T.botReady}` : p.online ? (p.id === S.hostId ? T.madeRoom : T.ready) : T.offline}</small></span>
     ${host && p.id !== S.me ? `<button class="icon kick" data-do="kick" data-id="${p.id}" aria-label="${T.removeWho(esc(p.name))}" title="${T.remove}">✕</button>` : ""}</li>`).join("") + `<li class="seat free" aria-hidden="true"><b>?</b><small>${T.freeSeat}</small></li>`.repeat(Math.max(0, 4 - n)));
   const humans = S.players.filter((p) => !p.bot).length;
-  put("#go", (host ? `<div class="bots"><b>${T.botsTitle}</b><div class="seg" role="group" aria-label="${T.botsTitle}">${[0, 2, 3, 4].map((k) => `<button data-do="bots" data-total="${k}" aria-pressed="${(S.fill > humans ? S.fill : 0) === k}" ${k && k <= humans ? "disabled" : ""}>${k ? T.botsTotal(k) : T.botsNone}</button>`).join("")}</div><small>${T.botsInfo}</small></div>` : "")
+  put("#go", (host ? `<div class="bots"><b>${T.botsTitle}</b><div class="seg" role="group" aria-label="${T.botsTitle}">${[0, 2, 3, 4].map((k) => `<button data-do="bots" data-total="${k}" aria-pressed="${(S.fill > humans ? S.fill : 0) === k}" ${k && k <= humans ? "disabled" : ""}>${k ? T.botsTotal(k) : T.botsNone}</button>`).join("")}</div><small>${T.botsInfo}</small>${S.players.some((p) => p.bot) ? `<b>${T.level}</b><div class="seg" role="group" aria-label="${T.level}">${LEVELS.map((k) => `<button data-do="level" data-level="${k}" aria-pressed="${S.level === k}">${T.levels[k]}</button>`).join("")}</div><small>${T.levelInfo[S.level]}</small>` : ""}</div>` : "")
     + (host || !who(S.hostId)?.online
       ? `<button class="btn big sun" data-do="start" ${n < 2 ? "disabled" : ""}>${n < 2 ? T.waitMore : T.start}</button>`
       : `<p class="wait">${T.waitHost(name(S.hostId))}</p>`)
@@ -576,6 +577,7 @@ function shrink(list, draw, [w, h], W, H, label) {
   }).join("")}</svg>`;
 }
 const flatScreen = matchMedia("(orientation: landscape) and (max-height: 559px)");
+flatScreen.addEventListener?.("change", () => { if (S) render(); }); // girou o celular: a mesa se redesenha
 const saysDots = (h) => `${h.n}, ${T.dots(dotsOf(h.n))}: ${h.same ? T.yes : T.no}`;
 const saysPlace = (i) => (n) => `${n}, ${T.dots(dotsOf(n))}: ${T.place(i)}`;
 
@@ -652,11 +654,13 @@ function lesson(p, n, auto) {
 }
 
 function renderGame() {
-  frame("game", `<div class="game"><div class="head">
+  // "Tela cheia": as fileiras de números saem de baixo de cada geleco e ocupam a largura toda. Deitado, os dois são iguais.
+  const wide = store.get("mesa") === "tela" && !flatScreen.matches, rows = (i) => `<div class="nums" id="nums${i}"></div>`;
+  frame(wide ? "game-tela" : "game", `<div class="game ${wide ? "tela" : ""}"><div class="head">
     <header class="bar">${logo()}<button class="pill" data-do="invite" id="codepill"></button><span class="sp"></span>${muteBtn()}<button class="pill" data-do="menu">${T.menu}</button></header><div id="strip" hidden></div></div>
     <div class="cols" id="cols"><section id="others" aria-label="${T.others}"></section>
       <section id="center" aria-label="${T.center}"><div id="event" aria-live="polite"></div><div id="table"></div><div id="call"></div></section>
-      <section id="board" aria-label="${T.board}"><div class="frame"><div id="mine" class="mine"></div><p id="lesson" role="status"></p><div id="lanes"><i id="wallpaper"></i>${[0, 1, 2, 3, 4, 5].map((i) => `<div class="gap" id="gap${i}"></div>${i < 5 ? `<div class="lane"><div class="top" id="top${i}"></div><div class="hint5" id="hint${i}"></div><div class="nums" id="nums${i}"></div></div>` : ""}`).join("")}</div><div id="notes"></div></div></section></div></div>`);
+      <section id="board" aria-label="${T.board}"><div class="frame"><div id="mine" class="mine"></div><p id="lesson" role="status"></p><div id="lanes"><i id="wallpaper"></i>${[0, 1, 2, 3, 4, 5].map((i) => `<div class="gap" id="gap${i}"></div>${i < 5 ? `<div class="lane"><div class="top" id="top${i}"></div><div class="hint5" id="hint${i}"></div>${wide ? "" : rows(i)}</div>` : ""}`).join("")}</div>${wide ? `<div id="grid">${[0, 1, 2, 3, 4].map((i) => `<div class="line"><i class="ord" aria-hidden="true">${i + 1}</i>${rows(i)}</div>`).join("")}</div>` : ""}<div id="notes"></div></div></section></div></div>`);
   put("#codepill", T.room(S.code));
   renderStrip();
 
@@ -835,6 +839,7 @@ function openSettings() {
     <label class="opt line"><b>${T.sound}</b><input type="checkbox" role="switch" class="toggle" data-sound ${muted ? "" : "checked"}></label>
     <label class="opt"><b>${T.volume}</b><input type="range" min="0" max="100" step="5" value="${volume}" data-volume ${muted ? "disabled" : ""}></label>
     <label class="opt line"><b>${T.tips}<small>${T.tipsInfo}</small></b><input type="checkbox" role="switch" class="toggle" data-tips ${store.get("semdicas") ? "" : "checked"}></label>
+    <div class="opt"><b>${T.desk}</b><div class="seg desks" role="group" aria-label="${T.desk}">${["colunas", "tela"].map((k) => `<button data-do="desk" data-v="${k}" aria-pressed="${(store.get("mesa") ?? "colunas") === k}"><i class="mini ${k}" aria-hidden="true">${"<u></u>".repeat(5)}</i>${T.desks[k]}</button>`).join("")}</div></div>
     ${clockRows()}
     <div class="menu"><button data-do="tutorial">${T.how}</button><button data-do="rules">${T.rules}</button></div>`);
   dlg.scrollTop = at;
@@ -1007,7 +1012,9 @@ const DO = {
     if (!offerTutorial()) return send("start");
     dlg.addEventListener("close", () => { if (S?.phase === "lobby") send("start"); }, { once: true });
   },
-  bots: (d) => send("bots", { total: Number(d.total) }),
+  bots: (d) => send("bots", { total: Number(d.total), level: store.get("nivel") ?? "facil" }),
+  level(d) { store.set("nivel", d.level); send("bots", { total: S.fill, level: d.level }); },
+  desk(d) { store.set("mesa", d.v); if (S) render(); openSettings(); },
   kick: (d) => send("kick", { id: Number(d.id) }),
   again() { if (dlg.open) dlg.close(); if (S.phase === "over") send("again"); },
   skip: () => send("skip"),
@@ -1031,7 +1038,7 @@ const DO = {
     n.x = had ? n.x.filter((k) => k !== v) : [...n.x, v];
     n.s = n.s.filter((k) => k !== v);
     saveNotes(n);
-    $(`#lanes [data-n="${v}"]`)?.focus({ preventScroll: true });
+    $(`#board [data-n="${v}"]`)?.focus({ preventScroll: true });
   },
   seen() { scribble(); setTimeout(scribble, 170); setTimeout(scribble, 340); const n = notes(), fresh = visibleNumbers().filter((v) => !n.x.includes(v) && !n.s.includes(v)); n.s = [...n.s, ...fresh]; n.k += fresh.length; saveNotes(n); },
   wipe: () => confirmBox(T.wipe, T.clear, () => saveNotes({ x: [], s: [], box: [0, 0, 0, 0, 0], k: notes().k })),
@@ -1040,7 +1047,7 @@ const DO = {
 /** Som de cada botão; `null` = a própria ação já tem o seu. O resto faz "blup". */
 const CLICK = {
   clock: "select", train: "start", start: "start", again: "start", create: "start", openturn: "start",
-  tile: "select", tocmp: "select", by: "select", kind: "select", bots: "select", shoptab: "select", lang: "select",
+  tile: "select", tocmp: "select", by: "select", kind: "select", bots: "select", level: "select", desk: "select", shoptab: "select", lang: "select",
   pos: "ask", cmp: "ask", shout: "ask", claim: "ask",
   menu: "slide", settings: "slide", rules: "slide", shop: "slide", history: "slide", invite: "slide", guess: "slide", declare: "slide", tutorial: "slide", tutnext: "slide", tutprev: "slide", close: "slide", profile: "slide", peek: "slide",
   cross: null, seen: null, setguess: null, buy: null, poor: null, equip: null, wall: null, avatar: null, mute: null, reveal: null,

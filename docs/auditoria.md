@@ -1,6 +1,18 @@
 # Auditoria do jogo dos gelecos
 
-29 de dezembro de 2026. Nenhuma regra foi mudada por causa deste relatório: as propostas esperam aprovação.
+29 de dezembro de 2026. Nenhuma regra foi mudada por causa deste relatório.
+
+**Decisões depois da leitura:** a regra de quem começa fica como está. Os três níveis de bot foram feitos. Os números sobre
+bots daqui para baixo são do nível Fácil, o único que existia.
+
+| Pessoa que risca tudo certo, vitórias contra bots | Fácil | Normal | Esperto |
+|---|---|---|---|
+| Contra 1, perguntas quase ao acaso | 82% | 57% | 20% |
+| Contra 1, perguntas perfeitas | 97% | 91% | 59% |
+| Contra 3, perguntas quase ao acaso | 77% | 53% | 12% |
+| Contra 3, perguntas perfeitas | 93% | 82% | 34% |
+
+São 400 partidas simuladas em cada caso. Quem esquece de riscar ganha menos do que isso.
 
 ## De onde vêm os números
 
@@ -58,8 +70,8 @@ segundos. Hoje são 30 para riscar e 15 para escolher. Bots não têm relógio, 
 ## O que melhorar, em ordem de importância
 
 1. **Compensar a ordem.** Proposta: quando alguém acerta, a rodada termina, e quem ainda não jogou nela tem uma última chance
-   de declarar. Alternativa mais simples: o último da ordem começa com uma dica de graça. *Muda regra: precisa de aprovação.*
-2. **Níveis de bot**: Fácil (o de hoje), Normal e Esperto. O Esperto esquece menos e declara fora da vez. *Não muda regra.*
+   de declarar. Alternativa mais simples: o último da ordem começa com uma dica de graça. *Muda regra. Decisão: não fazer.*
+2. **Níveis de bot**: Fácil (o de hoje), Normal e Esperto. O Esperto esquece menos e declara fora da vez. *Feito.*
 3. **Tempos mais folgados para iniciantes**: já dá para mudar nas Configurações, e o treino não tem relógio. Falta ver, com
    partidas reais, se 30 segundos é o padrão certo.
 4. **Mostrar o valor das dicas**: um aviso curto nas primeiras partidas, "esta costuma revelar mais". *Não muda regra.*
