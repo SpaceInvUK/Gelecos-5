@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { TIMES, act, addPlayer, colorOf, dotsOf, expire, missing, neighborsOf, newRoom, viewFor } from "../lib/game.mjs";
+import { cover, TIMES, act, addPlayer, colorOf, dotsOf, expire, missing, neighborsOf, newRoom, viewFor } from "../lib/game.mjs";
 import { deal } from "./deal.mjs";
 
 const ctx = { isOnline: () => true, canSkip: false };
@@ -169,6 +169,30 @@ test("a vez tem 30 s para pensar, 15 s para escolher e 2 min para a dica", () =>
   go(room, ps[1], "call", {}, { ...ctx, now: at + 19_000 }); // terminou antes: vai na hora
   assert.equal(room.due, at + 19_000 + TIMES.turn + TIMES.air);
   assert.ok(t0 < at);
+});
+
+test("quem criou a sala muda ou desliga os relógios", () => {
+  const { room, ps } = table(2);
+  assert.throws(() => go(room, ps[1], "clock", { clock: { off: true } }), /hostClock/);
+  go(room, ps[0], "clock", { clock: { think: 60, turn: 999, clue: 300 } });
+  assert.deepEqual(room.clock, { think: 60, turn: 15, clue: 300 }, "valor estranho vira o padrão");
+  go(room, ps[0], "call", {}, { ...ctx, now: 1000 });
+  assert.deepEqual([room.span, room.due], [15_000, 16_000 + TIMES.air]);
+  go(room, ps[0], "clock", { clock: { off: true } });
+  go(room, ps[0], "reveal", { color: 0 }, { ...ctx, now: 2000 });
+  assert.deepEqual([room.step, room.due, room.span], ["ask", 0, 0]);
+  assert.equal(expire(room, { now: 1e15 }), false);
+  go(room, ps[0], "ask", { n: room.table[0], kind: "pos", by: ps[1].id });
+  assert.deepEqual([room.turn, room.due], [1, 0]);
+  // Na preparação sem relógio, quem caiu é coberto pelo computador.
+  const calm = newRoom("CALM", 0, false, { off: true }), qs = ["a", "b"].map((t) => addPlayer(calm, t, t));
+  go(calm, qs[0], "start", {}, { ...ctx, now: 0 });
+  expire(calm, { now: 1e6 });
+  assert.deepEqual([calm.step, calm.due], ["middle", 0]);
+  cover(calm, calm.pickerId);
+  assert.equal(calm.step, "own");
+  cover(calm, qs[0].id); assert.equal(calm.step, "own"); cover(calm, qs[1].id);
+  assert.equal(calm.step, "wheel2");
 });
 
 test("quem não escolhe ganha um geleco do computador; quem não pede a dica em 2 minutos perde a vez", () => {

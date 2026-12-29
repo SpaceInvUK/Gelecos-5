@@ -34,33 +34,30 @@ test("a multidão tem exatamente os gelecos que restam, e ninguém some da tela"
   for (const g of crowd.list) assert.ok(crowd.hit(g.x, g.y - g.z - 5), "dá para tocar em qualquer um");
 });
 
-test("espalhados por igual na tela toda, cada um no seu espaço, mesmo pulando e quando vão saindo", () => {
-  for (const [w, h] of [[340, 430], [370, 560], [300, 330], [560, 290], [900, 520]]) for (const n of [60, 45, 23, 7, 1]) {
-    const crowd = new Crowd(), area = { x: 10, y: 100, w, h }, supply = [0, 1, 2, 3, 4].map((c) => Math.floor((n + c) / 5));
+test("andam livres pela tela, espalhados: sempre dá para escolher qualquer cor", () => {
+  for (const [w, h] of [[340, 430], [370, 560], [300, 330], [560, 290], [900, 520]]) for (const n of [60, 45, 23, 7]) {
+    const crowd = new Crowd(), area = { x: 10, y: 100, w, h }, supply = [0, 1, 2, 3, 4].map((c) => Math.floor((n + c) / 5)), name = `${w}x${h} com ${n}`;
     crowd.fill(supply, area);
-    let worst = 0;
-    for (let i = 0; i < 60 * 12; i++) {
+    const from = new Map(crowd.list.map((g) => [g, [g.x, g.y]])), gone = new Map(crowd.list.map((g) => [g, 0]));
+    const lost = [0, 0, 0, 0, 0];
+    let buried = 0, looks = 0, holes = 0;
+    for (let i = 0; i < 60 * 40; i++) {
       crowd.step(1 / 60, i / 60);
-      if (i % 10) continue;
-      const on = crowd.list.map((g) => ({ x: g.x, y: g.y, w: crowd.width(g) }));
-      for (let a = 0; a < on.length; a++) for (let b = a + 1; b < on.length; b++) {
-        const side = (on[a].w + on[b].w) / 2 * 0.86 - Math.abs(on[a].x - on[b].x), up = (on[a].w + on[b].w) / 2 - Math.abs(on[a].y - on[b].y);
-        if (side > 0 && up > 0) worst = Math.max(worst, Math.min(side, up) / crowd.w);
-      }
+      for (const g of crowd.list) { const [x, y] = from.get(g); gone.set(g, Math.max(gone.get(g), Math.hypot(g.x - x, g.y - y))); }
+      if (i % 30) continue;
+      looks++;
+      // Visível = tocar no meio do corpo escolhe ele mesmo.
+      const free = crowd.list.filter((g) => crowd.hit(g.x, g.y - g.z - crowd.w * 0.45) === g);
+      const seen = new Set(free.map((g) => g.c));
+      for (let c = 0; c < 5; c++) { lost[c] = seen.has(c) ? 0 : lost[c] + 1; assert.ok(lost[c] < 4, `${name}: uma cor ficou coberta por 2 s`); }
+      buried += 1 - free.length / n;
+      let hole = 0;
+      for (let px = 0; px <= 8; px++) for (let py = 0; py <= 8; py++) hole = Math.max(hole, Math.min(...crowd.list.map((g) => Math.hypot(g.x - area.x - (w * px) / 8, g.y - crowd.w / 2 - area.y - (h * py) / 8))));
+      holes += hole;
     }
-    assert.ok(worst < 0.08, `${w}x${h} com ${n}: sobreposição ${worst.toFixed(2)}`);
-    if (n < 23) continue;
-    // Nenhum canto vazio: de qualquer ponto da área há um geleco por perto.
-    let hole = 0;
-    for (let px = 0; px <= 10; px++) for (let py = 0; py <= 10; py++) {
-      const X = area.x + (w * px) / 10, Y = area.y + (h * py) / 10;
-      hole = Math.max(hole, Math.min(...crowd.list.map((g) => Math.hypot(g.x - X, g.y - crowd.w / 2 - Y))));
-    }
-    assert.ok(hole < Math.sqrt((w * h) / n) * 1.15, `${w}x${h} com ${n}: buraco de ${hole.toFixed(0)} px`);
-    // Saem dez de repente, à vista: os que ficam continuam separados e todos tocáveis.
-    crowd.fill(supply.map((q, c) => (c === 2 ? 0 : q)), area, true);
-    for (let i = 0; i < 300; i++) crowd.step(1 / 60, i / 60);
-    assert.equal(crowd.list.length, n - supply[2]);
-    for (const g of crowd.list) assert.equal(crowd.hit(g.x, g.y - g.z - crowd.w * 0.3), g);
+    assert.ok(buried / looks < 0.14, `${name}: ${(100 * buried / looks).toFixed(1)}% escondidos`);
+    if (n >= 23) assert.ok(holes / looks < Math.sqrt((w * h) / n) * 2, `${name}: buraco médio de ${(holes / looks).toFixed(0)} px`);
+    const walked = [...gone.values()].sort((a, b) => a - b)[Math.floor(n / 4)];
+    assert.ok(walked > crowd.w * 1.8, `${name}: andaram só ${(walked / crowd.w).toFixed(1)} corpos`);
   }
 });

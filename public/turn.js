@@ -199,8 +199,9 @@ export class TurnScreen {
   // Frases que vão trocando, para dar vontade de tocar.
   _talk() {
     const say = this.draft?.say ?? T.crowdSay;
-    let at = Math.floor(Math.random() * say.length);
-    const next = () => { const el = this.root.querySelector(".say"); if (el) el.innerHTML = `<span>${say[at++ % say.length]}</span>`; };
+    // A primeira frase diz o que fazer e volta sempre; no meio dela, as engraçadas.
+    let at = 0;
+    const next = () => { const el = this.root.querySelector(".say"), k = at++; if (el) el.innerHTML = `<span>${k % 2 ? say[1 + ((k - 1) / 2) % (say.length - 1)] : say[0]}</span>`; };
     next();
     clearInterval(this.talking);
     this.talking = setInterval(next, 3200);

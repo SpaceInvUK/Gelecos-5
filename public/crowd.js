@@ -18,56 +18,47 @@ export class Crowd {
       for (const g of same.slice(q)) if (soft) this.drop(g); else this.list.splice(this.list.indexOf(g), 1);
       for (let k = same.length; k < q; k++) this.list.push(this._born(c));
     });
-    if (!soft || this.list.some((g) => !g.home)) this.resize(area);
+    if (!soft || this.list.some((g) => g.x === null)) this.resize(area);
   }
   _born(c) {
-    return { c, x: null, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 0, sv: 0, l: 0, lv: 0, goo: 0.02, sag: 0, turn: rand(-0.4, 0.4), spin: 0,
+    return { c, x: null, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 0, sv: 0, l: 0, lv: 0, goo: 0.02, sag: 0, turn: rand(-0.4, 0.4), spin: 0, tx: 0, ty: 0,
       state: "rest", wait: rand(0.1, 1.6), seed: rand(0, 99), size: rand(0.95, 1.05), mood: Math.random() < 0.45 ? 1 : 0, pop: 0 };
   }
-  /**
-   * Um lugar para cada um, espalhados por igual pela tela inteira: fileiras com quase o mesmo número de gelecos,
-   * e o tamanho calculado para sobrar espaço dos lados e em cima. Ninguém entra no lugar do outro.
-   */
-  _homes(n) {
+  /** Para quem chega: o ponto mais folgado entre alguns sorteados. */
+  _place(g) {
     const { x, y, w, h } = this.area;
-    let best = { size: 0 };
-    for (let rows = 1; rows <= n; rows++) {
-      const size = Math.min(w / Math.ceil(n / rows) / 1.16, h / rows / 1.34);
-      if (size > best.size) best = { rows, size };
+    let best = -1;
+    for (let k = 0; k < 14; k++) {
+      const px = x + this.w / 2 + Math.random() * (w - this.w), py = y + this.w + Math.random() * (h - this.w), free = this._free(g, px, py, Infinity);
+      if (free > best) { best = free; g.x = px; g.y = py; }
     }
-    const { rows, size } = best, homes = [];
-    this.w = Math.min(size, 128);
-    this.room = Math.max(0, w / Math.ceil(n / rows) - this.w * 1.08) / 2; // folga para os lados
-    for (let r = 0; r < rows; r++) {
-      // As fileiras maiores e menores se alternam, e as de trás aparecem nos vãos das da frente.
-      const many = Math.floor(((r + 1) * n) / rows) - Math.floor((r * n) / rows);
-      for (let i = 0; i < many; i++) homes.push({ x: x + ((i + 0.5) * w) / many, y: y + ((r + 1) * h) / rows - Math.min(h / rows - this.w * 1.2, this.w) * 0.35, row: r });
-    }
-    return homes;
+    Object.assign(g, { tx: g.x, ty: g.y });
   }
-  /** Refaz os lugares para quem está na tela; cada um fica com o mais perto de onde já estava. */
   resize(area) {
     const old = this.area ?? area, list = this.list.filter((g) => !g.gone && !g.fly);
     this.area = area;
-    this.homes = this._homes(Math.max(1, list.length));
-    for (const g of list) {
-      g.home = null;
-      g.px = g.x === null ? area.x + Math.random() * area.w : area.x + ((g.x - old.x) / old.w) * area.w;
-      g.py = g.x === null ? area.y + Math.random() * area.h : area.y + ((g.y - old.y) / old.h) * area.h;
+    this.w = clamp(Math.sqrt((area.w * area.h) / Math.max(10, list.length)) * 0.8, 34, 128);
+    for (const g of list) if (g.x !== null) {
+      g.x = area.x + ((g.x - old.x) / old.w) * area.w;
+      g.y = area.y + ((g.y - old.y) / old.h) * area.h;
+      Object.assign(g, { z: 0, vx: 0, vy: 0, vz: 0, state: "rest" });
+      this._hold(g);
+      g.tx = g.x; g.ty = g.y;
     }
-    const wait = new Set(list);
-    for (const home of this.homes) {
-      let near = null, least = Infinity;
-      for (const g of wait) { const d = (g.px - home.x) ** 2 + (g.py - home.y) ** 2; if (d < least) { least = d; near = g; } }
-      if (!near) break;
-      wait.delete(near);
-      home.g = near;
-      Object.assign(near, { home, x: home.x, y: home.y, z: 0, vx: 0, vy: 0, vz: 0, state: "rest" });
-    }
+    for (const g of list) if (g.x === null) this._place(g);
   }
-  /** Some à vista e deixa o lugar livre. */
-  drop(g) { g.gone = true; this._free(g); }
-  _free(g) { if (g.home?.g === g) g.home.g = null; g.home = null; }
+  /** Some à vista. */
+  drop(g) { g.gone = true; }
+  /** Distância até o vizinho mais próximo de um ponto, contando para onde cada um está indo. Mais que `most` não importa. */
+  _free(g, x, y, most) {
+    let near = most * most;
+    for (const o of this.list) {
+      if (o === g || o.gone || o.fly || o.x === null) continue;
+      const dx = o.tx - x, dy = (o.ty - y) * 0.9, d = dx * dx + dy * dy;
+      if (d < near) near = d;
+    }
+    return Math.sqrt(near);
+  }
   _hold(g) {
     const { x, y, w, h } = this.area, half = this.w * 0.5;
     g.x = clamp(g.x, x + half, x + w - half);
@@ -87,7 +78,7 @@ export class Crowd {
   }
 
   /** Pula até `to()` = { x, y (pés), w } e sai da multidão; então chama `done`. */
-  send(g, to, done) { this._free(g); g.fly = { t: 0, x: g.x, y: g.y, to, done }; g.pop = 1; }
+  send(g, to, done) { g.fly = { t: 0, x: g.x, y: g.y, to, done }; g.pop = 1; }
   _travel(g, dt) {
     const f = g.fly, end = f.to(), k = Math.min(1, (f.t += dt / 0.6)), e = k * k * (3 - 2 * k);
     g.x = f.x + (end.x - f.x) * e; g.y = f.y + (end.y - f.y) * e;
@@ -98,16 +89,23 @@ export class Crowd {
   }
 
   poke(g, force = 1) { g.sv -= 5 * force; g.goo = Math.min(0.16, g.goo + 0.1 * force); g.lv += rand(-9, 9) * force; }
-  /** Todo mundo comemora de uma vez, cada um no seu lugar. */
-  cheer() { for (const g of this.list) if (g.home) { this._jump(g, g.home.x, g.home.y, rand(0.9, 1.3)); g.wait = rand(0, 0.25); } }
+  /** Todo mundo comemora de uma vez, sem sair de onde está. */
+  cheer() { for (const g of this.list) if (!g.gone && !g.fly) { this._jump(g, g.x, g.y, rand(0.9, 1.3)); g.wait = rand(0, 0.25); } }
 
-  /** Para onde pular: quase sempre no próprio lugar, com um passinho; se um vizinho saiu, às vezes ocupa a vaga. */
+  /**
+   * Passeia para qualquer lado: sorteia alguns destinos em volta e prefere os mais folgados. É só uma preferência,
+   * por isso eles cruzam uns com os outros, mas ninguém se junta num canto só.
+   */
   _roam(g) {
-    if (Math.random() < 0.3) {
-      const near = this.homes.filter((o) => !o.g && Math.abs(o.x - g.home.x) < this.w * 2 && Math.abs(o.y - g.home.y) < this.w * 2.1);
-      if (near.length) { const to = near[Math.floor(Math.random() * near.length)]; g.home.g = null; g.home = to; to.g = g; }
+    const { x, y, w, h } = this.area, far = this.w * (Math.random() < 0.3 ? 3.4 : 2), half = this.w / 2;
+    let best = -Infinity, to = [g.x, g.y];
+    for (let k = 0; k < 10; k++) {
+      const a = rand(0, Math.PI * 2), d = far * rand(0.45, 1), px = g.x + Math.cos(a) * d, py = g.y + Math.sin(a) * d * 0.85;
+      if (px < x + half || px > x + w - half || py < y + this.w || py > y + h) continue; // para dentro da tela
+      const good = this._free(g, px, py, this.w * 1.5) + rand(0, this.w * 0.2);
+      if (good > best) { best = good; to = [px, py]; }
     }
-    return [g.home.x + rand(-1, 1) * Math.min(this.room, this.w * 0.3), g.home.y + rand(-1, 1) * this.w * 0.05];
+    return to;
   }
   _jump(g, x, y, power) {
     const { area } = this, half = this.w * 0.5;
@@ -129,7 +127,7 @@ export class Crowd {
       if (g.fly) return;
       g.wait -= dt;
       if (g.state === "rest" && g.wait <= 0) {
-        const [x, y] = g.home ? this._roam(g) : [g.x, g.y];
+        const [x, y] = this._roam(g);
         this._jump(g, x, y, Math.random() < 0.16 ? rand(1, 1.25) : rand(0.55, 0.9));
         if (Math.random() < 0.07) g.spin = Math.random() < 0.5 ? 1 : -1; // pirueta
       } else if (g.state === "crouch" && g.wait <= 0) {
@@ -161,6 +159,18 @@ export class Crowd {
       g.turn += (face - g.turn) * Math.min(1, 6 * dt);
       if (g.pop < 1 && !g.gone) g.pop = Math.min(1, g.pop + dt * 1.7);
     });
+    // Quem parou colado em alguém escorrega para o lado, devagar.
+    const near = w * 0.95;
+    for (let i = 0; i < this.list.length; i++) for (let j = i + 1; j < this.list.length; j++) {
+      const a = this.list[i], b = this.list[j], dx = b.x - a.x, dy = b.y - a.y;
+      if (dx > near || dx < -near || dy > near || dy < -near || a.state === "air" || b.state === "air" || a.fly || b.fly) continue;
+      const d = Math.hypot(dx, dy) || 1;
+      if (d >= near) continue;
+      const push = ((near - d) / d) * 3.6 * dt;
+      a.x -= dx * push; b.x += dx * push; a.y -= dy * push; b.y += dy * push;
+      this._hold(a); this._hold(b);
+      if (a.state === "rest") { a.tx = a.x; a.ty = a.y; } if (b.state === "rest") { b.tx = b.x; b.ty = b.y; }
+    }
   }
 
   /** Forma do corpo neste instante; vale para o 3D e para o desenho 2D. */

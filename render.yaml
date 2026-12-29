@@ -13,3 +13,5 @@ services:
         value: "24"
       - key: PASS_SECRET
         generateValue: true
+      - key: DADOS_TOKEN # opcional: envia as estatísticas ao GitHub (ver README)
+        sync: false

@@ -6,7 +6,7 @@ todo mundo vê os seus, menos você. Roda no navegador do celular ou do computad
 ## Idiomas
 
 Português, italiano e inglês. Cada aparelho segue o próprio idioma, mesmo com todos na mesma sala
-(outros idiomas veem inglês). Dá para trocar na tela inicial ou em "Regras". Os textos ficam em `public/i18n.js`.
+(outros idiomas veem inglês). Dá para trocar nas Configurações (☰). Os textos ficam em `public/i18n.js`.
 
 ## O que tem
 
@@ -18,21 +18,27 @@ Português, italiano e inglês. Cada aparelho segue o próprio idioma, mesmo com
 - **Relógio**: 30 segundos para pegar os 5 da preparação (depois o computador completa). A vez tem três tempos, todos em
   `TIMES` (`lib/game.mjs`): 30 segundos com a mesa livre para riscar e pensar, 15 para escolher o geleco na multidão (depois
   o computador escolhe) e 2 minutos para pedir a dica (depois a vez passa). Bots não têm relógio.
+- **Relógios à escolha**: nas Configurações dá para mudar os três tempos ou desligar tudo. Valem para a sala de quem a criou
+  (`CLOCKS` em `lib/game.mjs`). Sem relógio, quem cai na preparação é completado pelo computador; na vez, alguém pode pular.
+- **O que fazer agora**: a faixa numera os passos da vez (1/3, 2/3, 3/3) e uma linha na prancheta traduz a última dica em "o
+  que riscar" (`lesson` em `public/app.js`). Desliga nas Configurações. "Treinar contra 1 bot" abre uma partida sem relógio.
 - **Sua vez**: nada cobre a mesa. Uma faixa fixa no alto diz de quem é a vez, o que falta fazer e quanto tempo resta; todos
   veem o mesmo relógio. O botão da faixa leva à multidão antes dos 30 segundos. O celular vibra uma vez (o iPhone não oferece
   isso a sites).
-- **Multidão**: um boneco para cada geleco que ainda resta, cada um com o seu lugar, espalhados por igual pela tela
-  (`public/crowd.js`). Sem WebGL, usa a versão 2D; com "reduzir movimento" ligado no aparelho, quase não há animação.
+- **Multidão**: um boneco para cada geleco que ainda resta, todos andando livres para qualquer lado. A cada pulo, cada
+  um prefere um canto mais vazio, e por isso não se juntam num lugar só (`public/crowd.js`). Sem WebGL, usa a versão 2D; com "reduzir movimento" ligado no aparelho, quase não há animação.
 - **Declarar**: o botão "Já sei" fica na prancheta. Ao preencher o quinto palpite, uma janela oferece declarar ou conferir.
 - **Meio da mesa**: cada peça aparece uma vez só, e uma vaga pulsante mostra onde o próximo geleco vai cair e ficar.
 - **Nunca tela em branco**: se o 3D falhar ou parar de desenhar, um vigia troca para a versão 2D; se nem ela desenhar,
   ficam botões simples.
-- **Board** em um quadro só: seus 5 gelecos do menor para o maior e, entre eles, os que já contaram onde encaixam. O palpite
-  fica na tábua, sob os pés de cada um; embaixo, as respostas sobre pontinhos (= ou ≠), que encolhem para caber sempre no mesmo espaço. Depois, os 60 números.
+- **Prancheta em colunas**: uma coluna para cada geleco seu, do menor para o maior, com os 12 números da cor dele embaixo. Os
+  que já contaram onde encaixam ficam entre as colunas; as respostas sobre pontinhos (= ou ≠), sob o geleco. Deitado, cada
+  coluna vira uma linha.
+- **Quem riscou**: roxo escuro é você, cinza é "Riscar tudo que eu vejo", amarelo é o modo Rookie. A legenda fica embaixo.
 - **Bots** completam a mesa para 2, 3 ou 4, até para quem joga sozinho, e cedem o lugar quando chega alguém.
 - **Fim de partida** com medalhas, tempo, rodadas, peças reais, chutes e números de cada pessoa.
 - **Sons** feitos na hora pelo navegador, sem arquivos de áudio: uma voz para cada cor e um efeito para cada ação, com botão para desligar em todas as telas.
-- **Modo Rookie**: o computador sombreia na prancheta o que já dá para eliminar, e os outros veem o selo.
+- **Modo Rookie**: o computador risca, em amarelo, o que já dá para eliminar, e os outros veem o selo.
 - **Tutorial** de 4 passos logo antes da partida, com "não mostrar de novo". Reabre pelo menu.
 
 ## Moedas e loja
@@ -81,16 +87,40 @@ turno. Não há nome, sala nem aparelho. As médias ficam abertas em `/api/dados
 pessoas registradas. A memória do servidor some quando ele dorme; por isso cada aparelho guarda as últimas 16 linhas,
 assinadas, e as devolve na visita seguinte.
 
+### Estatísticas em texto, no GitHub
+
+Com a variável `DADOS_TOKEN` no Render, cada partida terminada acrescenta linhas a um arquivo de texto no ramo `dados` deste
+repositório: `partidas/AAAA-MM.csv`, um por mês, uma linha por jogador (`lib/journal.mjs`). Abre no Excel ou no Google
+Planilhas. O ramo `dados` não publica o site de novo. Sem a variável, as linhas desde que o servidor acordou ficam só em
+`/api/partidas.csv`.
+
+Para ligar: no GitHub, *Settings → Developer settings → Fine-grained tokens → Generate new token*, só este repositório,
+permissão *Contents: Read and write*. No Render, *Environment → Add environment variable*, nome `DADOS_TOKEN`, valor o token.
+Quando o token vencer, gere outro e troque o valor.
+
+| Coluna | O que é |
+|---|---|
+| `partida`, `dia` | código sorteado e data |
+| `jogadores`, `bots` | tamanho da mesa e quantos eram bots |
+| `relogio` | `padrao`, `desligado` ou os segundos escolhidos: riscar-escolher-dica |
+| `rodadas`, `segundos` | duração |
+| `fim` | `acertou` ou `sobrou` (os outros erraram ou saíram) |
+| `ordem` | 1 = quem começou |
+| `quem`, `rookie`, `venceu` | `pessoa` ou `bot`, modo Rookie, resultado |
+| `declarou` | `certo`, `errado`, `nao` ou `saiu` |
+| `turnos`, `segundos_por_turno` | quanto jogou e quanto demorou |
+| `dicas_posicao`, `dicas_pontinhos`, `riscos` | o que usou (riscos fica vazio se o aparelho não contou) |
+
 ## Testar de graça no Render
 
-Abra <https://render.com/deploy?repo=https://github.com/SpaceInvUK/gelecos-5>, entre com o GitHub e confirme. O `render.yaml`
-já traz a configuração. Cada push na `main` publica de novo.
+No Render: **New → Blueprint**, entre com o GitHub e escolha este repositório. O `render.yaml` já traz a configuração. Cada
+push na `main` publica de novo. Com o repositório privado, o aplicativo do Render no GitHub precisa ter acesso a ele.
 
 Sem uso por 15 minutos o servidor grátis dorme, e as salas abertas somem. Acordar leva cerca de 1 minuto. As moedas e as
 compras continuam no aparelho de cada um. Enquanto isso:
 
-- Quem já jogou naquele aparelho abre o jogo na hora, de uma cópia guardada (`public/sw.js`), e vê a tela "Ligando o
-  servidor", que tenta de novo sozinha até ele responder (`public/wake.js`). A cópia se renova a cada visita.
+- Quem já jogou naquele aparelho abre o jogo na hora, de uma cópia guardada (`public/sw.js`), e vê uma tela de
+  carregamento, que tenta de novo sozinha até ele responder (`public/wake.js`). A cópia se renova a cada visita.
 - Quem abre pela primeira vez com ele dormindo vê antes a página de espera do próprio Render.
 - Arquivo novo em `public/` precisa entrar na lista de `public/sw.js`; um teste avisa se faltar.
 
@@ -119,7 +149,7 @@ O Netlify Server está em Acesso Antecipado, com lançamento geral marcado para 
 | Salas, lista pública, reconexão e gravação | `lib/rooms.mjs`, `lib/stores.mjs` |
 | Moedas e compras | `lib/wallet.mjs`, `public/shop.js` |
 | Passe da carteira e linhas do diário, assinados | `lib/pass.mjs` |
-| Bots e diário de partidas | `lib/bots.mjs`, `lib/diary.mjs` |
+| Bots, diário e estatísticas em texto | `lib/bots.mjs`, `lib/diary.mjs`, `lib/journal.mjs` |
 | Servidor do Render e de desenvolvimento | `dev.mjs` |
 | Entrada do servidor na Netlify | `netlify/server/index.mjs` |
 | Tela | `public/app.js`, `public/style.css` |
@@ -127,7 +157,7 @@ O Netlify Server está em Acesso Antecipado, com lançamento geral marcado para 
 | Bonequinhos na mesa e em 3D | `public/jelly.js`, `public/gel3d.js` |
 | Tela do turno e física da multidão | `public/turn.js`, `public/crowd.js` |
 | Vozes e efeitos | `public/voices.js`, `public/sound.js` |
-| Servidor dormindo | `public/wake.js`, `public/sw.js` |
+| Carregamento e servidor dormindo | `public/wake.js`, `public/sw.js` |
 | Medalhas e estatísticas | `public/stats.js` |
 | Roletas | `public/wheel.js` |
 | Proteção para navegador antigo | `public/boot.js` |
