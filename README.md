@@ -15,12 +15,15 @@ Português, italiano e inglês. Cada aparelho segue o próprio idioma, mesmo com
   que mostra apenas quantas pessoas há (2/4), sem nomes. Quem fica 90 segundos desconectado antes da partida libera o lugar.
 - **Preparação**: uma roleta sorteia quem pega as 5 do meio; depois todos pegam os seus 5 ao mesmo tempo, um de cada cor,
   em 30 segundos; outra roleta diz quem começa. O resultado vem do servidor, e todos os aparelhos giram igual.
-- **Relógio**: 30 segundos para pegar os 5 (depois o computador completa) e 15 para o geleco da vez. Na dica não há
-  prazo. Os tempos ficam em `TIMES`, em `lib/game.mjs`.
-- **Sua vez**: um pop-up aparece sobre a mesa com os 15 segundos já correndo (número e barrinha), e todos veem o mesmo
-  relógio. Quem não aperta o botão a tempo perde a vez. O botão abre a multidão, com o mesmo relógio; se o tempo acabar
-  ali, o computador escolhe. O celular vibra uma vez (o iPhone não oferece isso a sites). A multidão enche a tela, com exatamente um boneco para cada geleco que ainda resta. Sem WebGL, usa a versão 2D; com "reduzir movimento"
-  ligado no aparelho, quase não há animação.
+- **Relógio**: 30 segundos para pegar os 5 da preparação (depois o computador completa). A vez tem três tempos, todos em
+  `TIMES` (`lib/game.mjs`): 30 segundos com a mesa livre para riscar e pensar, 15 para escolher o geleco na multidão (depois
+  o computador escolhe) e 2 minutos para pedir a dica (depois a vez passa). Bots não têm relógio.
+- **Sua vez**: nada cobre a mesa. Uma faixa fixa no alto diz de quem é a vez, o que falta fazer e quanto tempo resta; todos
+  veem o mesmo relógio. O botão da faixa leva à multidão antes dos 30 segundos. O celular vibra uma vez (o iPhone não oferece
+  isso a sites).
+- **Multidão**: um boneco para cada geleco que ainda resta, cada um com o seu lugar, espalhados por igual pela tela
+  (`public/crowd.js`). Sem WebGL, usa a versão 2D; com "reduzir movimento" ligado no aparelho, quase não há animação.
+- **Declarar**: o botão "Já sei" fica na prancheta. Ao preencher o quinto palpite, uma janela oferece declarar ou conferir.
 - **Meio da mesa**: cada peça aparece uma vez só, e uma vaga pulsante mostra onde o próximo geleco vai cair e ficar.
 - **Nunca tela em branco**: se o 3D falhar ou parar de desenhar, um vigia troca para a versão 2D; se nem ela desenhar,
   ficam botões simples.

@@ -4,7 +4,7 @@ import { GOODS, ITEMS, WALLS, cleanLook } from "./gear.js";
 import { MOODS, brief, colorOf, dotsOf, guest, jelly, verdict, word } from "./jelly.js";
 import { endStats } from "./stats.js";
 import { coin, haul, purse, shopPage } from "./shop.js";
-import { scribble, setMuted, sfx, tock, voice } from "./sound.js";
+import { scribble, setMuted, setVolume, sfx, tock, voice } from "./sound.js";
 import { merge } from "./sync.js";
 import { TurnScreen, simple } from "./turn.js";
 import { Wake } from "./wake.js";
@@ -64,11 +64,13 @@ let code = cleanCode(new URLSearchParams(location.search).get("sala"));
 let pick = null;         // dica sendo montada: { n, by, cmp }
 let told = "";            // partida cujos riscos já foram contados ao servidor
 let openTimer = 0;
-let calling = false;      // apertou o botão do pop-up e a multidão está chegando
+let calling = false;      // apertou o botão da faixa e a multidão está chegando
+let heldUp = false;       // a multidão espera a janela de declarar fechar
 let flying = 0;           // número voando para o centro: o lugar dele fica vazio até chegar
 let shownLog = 0;        // última jogada já anunciada
-let muted = store.get("mudo") ?? false;
+let muted = store.get("mudo") ?? false, volume = store.get("volume") ?? 100;
 setMuted(muted);
+setVolume(volume / 100);
 const turn = new TurnScreen($("#turn"), app, pickFromCrowd), wheel = new Wheel($("#wheel"), app);
 const power = new Wake($("#wake"), app, awake);
 let dueAt = 0;            // fim do prazo atual, no relógio deste aparelho
@@ -214,7 +216,6 @@ function goHome() {
   if (dlg.open) dlg.close();
   turn.close(true);
   wheel.hide();
-  popup();
   clearTimeout(openTimer);
   history.replaceState(null, "", location.pathname);
   net("");
@@ -251,14 +252,9 @@ function update(next) {
   if (turn.isOpen && myTurn() && S.step === "ask" && landed && !turn.busy) land(landed);
   else if (turn.isOpen && !turn.busy && !choosing) turn.close();
   render();
-  // Chegou a vez: o pop-up aparece por cima da mesa com o relógio já andando. A multidão só vem quando a pessoa aperta o botão.
-  if (choosing && !(before && before.game === S.game && before.turnId === S.me && before.step === "reveal")) {
-    show("#center");
-    callCrowd();
-    // Recarregou a página no meio da escolha: volta direto para ela.
-    if (S.called) DO.openturn();
-  }
-  popup();
+  // Chegou a vez: só a faixa avisa, e a pessoa segue riscando. A multidão vem quando ela aperta o botão ou acabam os 30 segundos.
+  const was = before && before.game === S.game && before.turnId === S.me && before.step === "reveal" && before.called;
+  if (choosing && S.called && !was && !turn.isOpen && !calling && callCrowd()) DO.openturn();
   // Quem chega como convidado vê o tutorial enquanto espera; quem criou a sala, ao soltar os gelecos.
   if (S.phase === "lobby" && !before && S.hostId !== S.me) offerTutorial();
   for (const entry of S.log) if (entry.id > shownLog) announce(entry);
@@ -275,29 +271,26 @@ function update(next) {
   }
 }
 
-/** Fecha janelas que taparíam a multidão com o tempo correndo; quem está declarando não é interrompido. */
+/** Fecha janelas que tapariam a multidão com o tempo correndo; quem está declarando não é interrompido: ela vem depois. */
 function callCrowd() {
-  if (dlg.open && dlg.dataset.kind === "declarar") return false;
+  heldUp = dlg.open && ["declarar", "pronto"].includes(dlg.dataset.kind);
+  if (heldUp) return false;
   if (dlg.open) dlg.close();
   return true;
 }
-/** "Sua vez!": por cima da mesa enquanto a pessoa não aperta o botão. Se o tempo acabar aqui, a vez passa. */
-function popup() {
-  const box = $("#pop"), on = Boolean(S) && myTurn() && S.step === "reveal" && (!S.called || calling) && (!turn.isOpen || calling) && !(dlg.open && dlg.dataset.kind === "declarar");
-  if (box.hidden !== on) return;
+/**
+ * A faixa do alto diz de quem é a vez, o que falta fazer e quanto tempo resta. Está sempre no mesmo lugar e com a
+ * mesma altura: quando chega a minha vez, nada na tela sai de baixo do dedo e nenhum botão fica tapado.
+ */
+function renderStrip() {
+  const box = $("#strip"), on = S.phase === "play" && S.turnId && S.step !== "final", mine = myTurn(), phase = S.step === "ask" ? "clue" : S.called ? "choose" : "think";
   box.hidden = !on;
-  if (!on) {
-    box.innerHTML = "";
-    if (!turn.isOpen) { app.inert = false; document.body.classList.remove("locked"); }
-    return;
-  }
-  box.innerHTML = `<div class="popcard"><h2 id="popTitle">${fun(T.yourTurn)}</h2><p>${T.popSay}</p>
-    <div class="timer"><span class="clock" data-clock role="timer"></span><span class="timebar" data-bar><i></i></span></div>
-    <button class="btn big sun" data-do="openturn">${T.pickNow}</button><small>${T.popLate}</small></div>`;
-  app.inert = true;
-  document.body.classList.add("locked");
-  clock();
-  $("button", box).focus({ preventScroll: true });
+  if (!on) return put("#strip", "");
+  box.className = `${mine ? "mine" : ""} ${phase}`;
+  const shout = phase === "think" ? T.hurry[(S.log.at(-1)?.id ?? 0) % T.hurry.length] : phase === "choose" ? T.chooseNow : T.clueNow;
+  put("#strip", `<span class="clock" data-clock hidden></span><div role="status">${mine
+    ? `<b>${shout}</b><small>${T.hurrySub[phase]}</small>${phase === "clue" ? `<b class="rush">${T.clueLate}</b>` : ""}`
+    : `<b>${T.turnOf(name(S.turnId))}</b><small>${T.doing[phase]}</small>`}</div>${mine && phase !== "clue" ? `<button class="btn sun" data-do="openturn">${T.goPick}</button>` : ""}<span class="timebar" data-bar hidden><i></i></span>`);
 }
 /** Título com uma cor por letra. */
 const fun = (text) => `<span class="fun" aria-label="${text}">${text.split(" ").map((w) => `<span aria-hidden="true">${[...w].map((ch) => `<b>${ch}</b>`).join("")}</span>`).join(" ")}</span>`;
@@ -317,7 +310,6 @@ function prepare(before) {
   }
   wheel.hide();
   intro();
-  popup();
   if (turn.isOpen && turn.key !== key) turn.close(true);
   if (!mine || mine.length === 5) {
     clearTimeout(openTimer);
@@ -355,12 +347,13 @@ function openDraft() {
 let shownLeft = -1;
 function clock() {
   if (!turn.isOpen) document.body.classList.remove("under"); // a mesa nunca fica escondida sem a multidão na frente
-  const max = S?.phase === "pick" ? 30 : 15, on = S && dueAt && !S.spin, left = on ? Math.min(max, Math.max(0, Math.ceil((dueAt - Date.now()) / 1000))) : -1;
+  const mine = S && (myTurn() || (mySet()?.length ?? 5) < 5), max = S?.phase === "pick" ? 30 : S?.step === "ask" ? 120 : S?.called ? 15 : 30, on = S && dueAt && !S.spin, left = on ? Math.min(max, Math.max(0, Math.ceil((dueAt - Date.now()) / 1000))) : -1;
   for (const el of document.querySelectorAll("[data-clock]")) {
     if (el._left === left) continue;
     el._left = left;
     el.hidden = left < 0;
-    el.textContent = left < 0 ? "" : left;
+    el.textContent = left < 0 ? "" : left > 59 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : left;
+    el.classList.toggle("long", left > 59);
     el.style.setProperty("--p", `${(left / max) * 100}%`);
     el.classList.toggle("hurry", left <= 5);
   }
@@ -372,7 +365,10 @@ function clock() {
   }
   if (left === shownLeft) return;
   shownLeft = left;
-  const mine = S && (myTurn() || (mySet()?.length ?? 5) < 5);
+  // Na dica o aviso começa antes: 15 segundos dão para decidir.
+  const rush = S?.phase === "play" && left >= 0 && left <= (S.step === "ask" ? 15 : 5);
+  $("#strip")?.classList.toggle("rush", rush);
+  if (rush && mine && S.step === "ask" && left === 15) { sfx("late"); navigator.vibrate?.([40, 60, 40]); }
   if (mine && left > 0 && left <= 5) { tock(left); if (left === 5) navigator.vibrate?.(40); }
 }
 setInterval(clock, 200);
@@ -475,11 +471,13 @@ const rookieSwitch = () => {
 /** Convite para a loja, com o saldo. */
 const shopBar = () => `<button type="button" class="prize" data-do="shop">${coin()}<span><b>${T.coins(stats.coins)}</b><small>${T.howEarn}</small></span><em>${T.shop}</em></button>`;
 const banner = (tag, inner = "") => `<${tag} class="banner w-${look.wall} ${GOODS.get(look.wall)?.bling ? "bling" : ""}"><span class="hero">${jelly(look.avatar, 0, { gear: look.gear, label: "" })}</span><span class="plate"><b id="plate">${esc(store.get("nome") ?? "") || "…"}</b><small>${T.record(stats.wins, stats.games)}</small></span>${inner}</${tag}>`;
-const homeBar = () => `<header class="bar">${langs()}<span class="sp"></span><span class="mypurse">${purseBtn()}</span>${muteBtn()}</header>`;
+const gearBtn = () => `<button type="button" class="icon lines" data-do="settings" aria-label="${T.settings}" title="${T.settings}"><i></i><i></i><i></i></button>`;
+const shopBtn = () => `<button type="button" class="btn small sun" data-do="shop" aria-label="${T.openShop}. ${T.coins(stats.coins)}">${T.shop}<span class="mine">${coin()}${stats.coins}</span></button>`;
+const homeBar = (editing) => `<header class="bar"><span id="toShop"></span>${editing ? "" : `<button type="button" class="btn small alt" data-do="profile">${T.edit}</button>`}<span class="sp"></span>${gearBtn()}</header>`;
 
 function renderProfile() {
   const invited = code.length === 4;
-  frame(`perfil${invited}`, `<section class="home">${homeBar()}${brand()}<p class="lead">${T.lead}</p>
+  frame(`perfil${invited}`, `<section class="home">${homeBar(true)}${brand()}<p class="lead">${T.lead}</p>
     <form id="form" class="split" data-kind="perfil">
       <div class="card"><div id="banner"></div>
         <label for="nome">${T.yourName}</label>
@@ -489,9 +487,9 @@ function renderProfile() {
         ${rookieSwitch()}</div>
       <div class="card"><span class="label">${T.myGear}</span><div id="gear"></div><div id="prize"></div></div>
       <div class="ready"><button class="btn big">${invited ? T.enterRoom(code) : T.toRooms}</button>
-      ${invited ? `<button type="button" class="link" data-do="nocode">${T.openRooms}</button>` : ""}<button type="button" class="link" data-do="tutorial">${T.how}</button></div>
+      ${invited ? `<button type="button" class="link" data-do="nocode">${T.openRooms}</button>` : ""}</div>
     </form></section>`);
-  put("#banner", banner("div")); put(".mypurse", purseBtn());
+  put("#banner", banner("div")); put("#toShop", shopBtn());
   put("#avatars", `<div class="avatars" role="radiogroup" aria-label="${T.chooseAvatar}">${[0, 1, 2, 3, 4].map((c) => `<button type="button" role="radio" data-do="avatar" data-c="${c}" aria-checked="${look.avatar === c}" aria-label="${T.colors[c]}">${jelly(c, 0, { gear: look.gear })}</button>`).join("")}</div>`);
   const mine = ITEMS.filter((item) => stats.owned.includes(item.id));
   put("#walls", `<div class="walls" role="radiogroup" aria-label="${T.wallTitle}">${WALLS.filter((w) => !w.price || stats.owned.includes(w.id)).map((w) => `<button type="button" role="radio" class="wall w-${w.id}" data-do="wall" data-w="${w.id}" aria-checked="${look.wall === w.id}" aria-label="${w.name[lang()]}" title="${w.name[lang()]}"></button>`).join("")}<button type="button" class="wall more" data-do="shop" data-tab="wall" aria-label="${T.openShop}: ${T.wallTab}">${coin()}<b>+</b></button></div>`);
@@ -501,13 +499,11 @@ function renderProfile() {
 
 function renderRooms() {
   frame("salas", `<section class="home rooms">${homeBar()}${brand()}
-    <div class="hall"><div class="side"><div id="banner"></div><div id="prize"></div></div>
+    <div class="hall"><div class="side"><div id="banner"></div></div>
     <div class="card play"><h2>${T.newRoom}</h2><div id="kinds"></div><button class="btn big sun" data-do="create">${T.create}</button>
       <form id="form" data-kind="codigo"><label for="codigo">${T.haveCode}</label><div class="row"><input id="codigo" class="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" aria-label="${T.roomCode}"><button class="btn">${T.join}</button></div></form></div>
-    <div class="card open"><h2>${T.openRooms}</h2><div id="list" aria-live="polite"></div></div></div>
-    <button class="link" data-do="tutorial">${T.how}</button></section>`);
-  put("#banner", banner("div", `<button class="btn small alt" data-do="profile">${T.edit}</button>`)); put(".mypurse", purseBtn());
-  put("#prize", shopBar());
+    <div class="card open"><h2>${T.openRooms}</h2><div id="list" aria-live="polite"></div></div></div></section>`);
+  put("#banner", banner("div")); put("#toShop", shopBtn());
   put("#kinds", `<div class="kinds" role="radiogroup" aria-label="${T.newRoom}">${[[false, T.isPrivate, T.privateInfo, "🔒"], [true, T.isPublic, T.publicInfo, "🌍"]].map(([open, title, info, icon]) => `<button type="button" role="radio" data-do="kind" data-open="${open}" aria-checked="${asPublic === open}"><b><span aria-hidden="true">${icon}</span> ${title}</b><small>${info}</small></button>`).join("")}</div>`);
   put("#list", openRooms === null ? `<p class="hint">${T.looking}</p>` : openRooms.length ? openRooms.map((r) => {
     const from = r.code.charCodeAt(0) + r.code.charCodeAt(1);
@@ -543,7 +539,7 @@ const invite = () => `<div class="invite">${qrSvg(inviteUrl())}<div><p>${T.roomC
   <button class="btn small alt" data-do="share">${navigator.share ? T.sendInvite : T.copyLink}</button></div></div>`;
 
 function renderLobby() {
-  frame("lobby", `<section class="lobby"><header class="bar">${logo()}<span class="sp"></span><span class="mypurse">${purseBtn()}</span>${muteBtn()}<button class="pill" data-do="rules">${T.rules}</button><button class="pill" data-do="leave">${T.leave}</button></header>
+  frame("lobby", `<section class="lobby"><header class="bar">${logo()}<span class="sp"></span><span class="mypurse">${purseBtn()}</span><button class="pill" data-do="leave">${T.leave}</button>${gearBtn()}</header>
     <div class="side"><h2>${T.invite}</h2><div id="inv" class="card"></div></div>
     <div class="side"><h2 id="count"></h2><ul id="people"></ul><div id="go"></div><div id="prize"></div></div></section>`);
   put("#prize", shopBar()); put(".mypurse", purseBtn());
@@ -593,12 +589,12 @@ function stand(p) {
     seats.push(t ? `<div>${jelly(t.c, t.n, { gear: p.look.gear, cls: S.phase === "over" && S.winnerId === p.id ? "party" : "" })}</div>` : '<i class="hole"></i>');
     hints.push(`<div>${shrink(p.cmp[i], verdict, [52, 66], unit, tall, saysDots)}</div>`);
   }
-  const any = p.slots.some((l) => l.length) || p.cmp.some((l) => l.length), cols = `style="grid-template-columns:${wide.join(" ")}"`;
+  const cols = `style="grid-template-columns:${wide.join(" ")}"`;
   return `<article class="stand ${S.turnId === p.id ? "turn" : ""} ${p.out || p.left ? "gone" : ""}">
-    <h3>${portrait(p.look)}<span>${esc(p.name)}</span>${badge(p)}<small>${status(p)}</small>${S.turnId === p.id && S.step === "reveal" ? '<span class="clock" data-clock hidden></span>' : ""}</h3>
+    <h3>${portrait(p.look)}<span>${esc(p.name)}</span>${badge(p)}<small>${status(p)}</small>${S.turnId === p.id && S.phase === "play" ? '<span class="clock" data-clock hidden></span>' : ""}</h3>
     <div class="scene w-${p.look.wall}"><div class="seats" ${cols}>${seats.join("")}</div></div>
     <div class="shelf" aria-hidden="true"><b>−</b><b>+</b></div>
-    ${any ? `<div class="hints" ${cols}>${hints.join("")}</div>` : ""}</article>`;
+    <div class="hints" ${cols}>${hints.join("")}</div></article>`; // o lugar das dicas já existe vazio: a primeira não empurra a prancheta
 }
 
 /**
@@ -626,21 +622,20 @@ function renderMine() {
     const half = Math.min(1.6, mid[i], at - mid[i], i ? (mid[i] - mid[i - 1]) / 2 : 9, i < 4 ? (mid[i + 1] - mid[i]) / 2 : 9);
     return `<div style="left:${((mid[i] - half) / at) * 100}%;width:${((2 * half) / at) * 100}%">${shrink(list, verdict, [52, 66], (2 * half * room) / at, tall, saysDots)}</div>`;
   });
-  put("#mine", `<h3>${portrait(p.look)}<span>${T.board}</span>${badge(p)}<small>${p.out ? T.outSee : ""}</small>${target ? `<button class="pill" data-do="back">${T.back}</button>` : ""}</h3>
+  put("#mine", `<h3>${portrait(p.look)}<span>${T.board}</span>${canPlay() ? `<button class="know" data-do="declare" id="know">${T.shout}</button>` : ""}${badge(p)}<small>${p.out ? T.outSee : ""}</small>${target ? `<button class="pill" data-do="back">${T.back}</button>` : ""}</h3>
     <div class="scene w-${p.look.wall}"><div class="line ${target ? "choose" : ""}" ${cols}>${row.join("")}</div></div>
     <div class="shelf"><b aria-hidden="true">−</b><div class="line" ${cols}>${plank.join("")}</div><b aria-hidden="true">+</b></div>
     <div class="tray">${any ? `<div class="piles">${piles.join("")}</div>` : `<p>${T.cluesHere}</p>`}</div>`);
 }
 
 function renderGame() {
-  frame("game", `<div class="game">
-    <header class="bar">${logo()}<button class="pill" data-do="invite" id="codepill"></button><span class="sp"></span>
-      <button class="quiet" data-do="declare" id="know">${T.shout}</button>${muteBtn()}<button class="pill" data-do="menu">${T.menu}</button></header>
+  frame("game", `<div class="game"><div class="head">
+    <header class="bar">${logo()}<button class="pill" data-do="invite" id="codepill"></button><span class="sp"></span>${muteBtn()}<button class="pill" data-do="menu">${T.menu}</button></header><div id="strip" hidden></div></div>
     <div class="cols" id="cols"><section id="others" aria-label="${T.others}"></section>
       <section id="center" aria-label="${T.center}"><div id="event" aria-live="polite"></div><div id="table"></div><div id="call"></div></section>
       <section id="board" aria-label="${T.board}"><div class="frame"><div id="mine" class="mine"></div><div id="notes"></div></div></section></div></div>`);
   put("#codepill", T.room(S.code));
-  $("#know").hidden = !canPlay();
+  renderStrip();
 
   const at = S.players.findIndex((p) => p.id === S.me);
   const others = S.players.map((_, i) => S.players[(at + i) % S.players.length]).slice(1);
@@ -650,7 +645,7 @@ function renderGame() {
   const last = S.log.filter((e) => e.t !== "reveal" || e === S.log.at(-1)).at(-1);
   const watch = '<span class="timer"><span class="clock" data-clock hidden></span><span class="timebar" data-bar hidden><i></i></span></span>', waiting = S.phase === "pick" && S.step === "own" ? S.players.filter((p) => !p.left && p.tiles.length < 5) : [];
   put("#event", S.phase === "pick" ? `${watch}<span>${S.step === "middle" ? T.pickingMiddle(`<b>${name(S.pickerId)}</b>`, S.pickerId === S.me) : waiting.length && !waiting.some((p) => p.id === S.me) ? T.waitingFor(waiting.map((p) => `<b>${esc(p.name)}</b>`).join(", ")) : ""}</span>`
-    : `${S.phase === "play" && S.turnId && !myTurn() && S.step !== "final" ? `<span class="now">${T.turnOf(`<b>${name(S.turnId)}</b>`)}</span>` : ""}${S.step === "reveal" ? watch : ""}<span class="tale">${last ? describe(last) : ""}</span>`);
+    : `<span class="tale">${last ? describe(last) : ""}</span>`);
   const choosing = myTurn() && S.step === "ask";
   $("#center").classList.toggle("lit", myTurn() && S.step !== "final");
   // A vaga do próximo fica aqui, junto das outras peças: é nela que o geleco revelado pousa, e dali não sai mais.
@@ -709,7 +704,7 @@ function renderCall() {
   } else if (!myTurn()) {
     if (S.canSkip) html = `<button class="btn small alt" data-do="skip">${T.skip}</button>`;
   } else if (S.step === "reveal") {
-    html = `${flash}<button class="btn big sun" data-do="openturn">${T.pickNow}</button>`;
+    html = ""; // o botão está na faixa; aqui nada muda de tamanho quando a vez chega
   } else if (!pick) {
     html = `${flash}<p class="then">${T.pickClue}</p>`;
   } else if (pick.cmp) {
@@ -740,11 +735,22 @@ function openDeclare() {
     <p id="dwarn" class="no" role="alert"></p>
     <div class="row"><button class="btn" data-do="shout">${T.declare}</button><button class="link" data-do="close">${T.think}</button></div>`);
 }
+const rising = (box) => box.every((n, i) => !i || n > box[i - 1]);
+/** Os cinco palpites estão na tábua: oferece declarar. Nada acontece sem a pessoa confirmar aqui. */
+function openReady() {
+  const { box } = notes(), fits = rising(box);
+  open("pronto", `<h2>${fits ? T.readyTitle : T.readyOdd}</h2><div class="parade">${me().tiles.map((t, i) => jelly(t.c, box[i], { gear: me().look.gear })).join("")}</div>
+    <p>${fits ? T.readySay : T.growing}</p>
+    <div class="row">${fits ? `<button class="btn big sun" data-do="claim" disabled>${T.readyYes}</button>` : ""}<button class="btn ${fits ? "alt" : ""}" data-do="close">${T.readyNo}</button></div>`);
+  // O dedo ainda está em cima da tela: um toque duplo não pode declarar sem querer.
+  setTimeout(() => { const yes = $("[data-do=claim]", dlg); if (yes) yes.disabled = false; }, 700);
+}
 function submitGuess() {
   const nums = [...dlg.querySelectorAll("[data-guess]")].map((s) => Number(s.value));
   const warn = $("#dwarn");
   if (nums.some((n) => !n)) return void (warn.textContent = T.allFive);
   if (nums.some((n, i) => i && n <= nums[i - 1])) return void (warn.textContent = T.growing);
+  heldUp = false;
   dlg.close();
   send("declare", { nums });
 }
@@ -763,7 +769,7 @@ function openEnd() {
 }
 function openRules() {
   const grid = `<div class="grid mini">${T.colors.map((_, c) => Array.from({ length: 12 }, (_, k) => k * 5 + c + 1).map((v) => `<span class="cell c${c}"><b>${v}</b><i>${"•".repeat(dotsOf(v))}</i></span>`).join("")).join("")}</div>`;
-  open("regras", langs() + T.help(grid) + `<div class="row">${closeBtn()}<button class="link" data-do="tutorial">${T.tutorial}</button></div>`);
+  open("regras", T.help(grid) + `<div class="row">${closeBtn()}<button class="link" data-do="tutorial">${T.tutorial}</button></div>`);
 }
 
 // ---------- tutorial ----------
@@ -788,7 +794,16 @@ function offerTutorial() {
   openTutorial();
   return true;
 }
-const openMenu = () => open("menu", `<h2>${T.menu}</h2><div class="menu">${[["rules", T.rules], ["tutorial", T.tutorial], ["history", T.moves], ["shop", T.shop], ["mute", muted ? T.soundOff : T.soundOn], ["simplemode", simple.on ? T.simpleOff : T.simpleOn], ["leave", T.leave]].map(([a, t]) => `<button data-do="${a}">${t}</button>`).join("")}</div>${rookieSwitch()}${closeBtn()}`);
+const openMenu = () => open("menu", `<h2>${T.menu}</h2><div class="menu">${[["rules", T.rules], ["tutorial", T.tutorial], ["history", T.moves], ["shop", T.shop], ["settings", T.settings], ["simplemode", simple.on ? T.simpleOff : T.simpleOn], ["leave", T.leave]].map(([a, t]) => `<button data-do="${a}">${t}</button>`).join("")}</div>${rookieSwitch()}${closeBtn()}`);
+
+/** Configurações: língua, som, volume e como se joga, num lugar só. */
+function openSettings() {
+  open("ajustes", `<header class="till"><h2>${T.settings}</h2><button class="icon" data-do="close" aria-label="${T.close}" title="${T.close}">✕</button></header>
+    <div class="opt"><b>${T.langLabel}</b>${langs()}</div>
+    <label class="opt line"><b>${T.sound}</b><input type="checkbox" role="switch" class="toggle" data-sound ${muted ? "" : "checked"}></label>
+    <label class="opt"><b>${T.volume}</b><input type="range" min="0" max="100" step="5" value="${volume}" data-volume ${muted ? "disabled" : ""}></label>
+    <div class="menu"><button data-do="tutorial">${T.how}</button><button data-do="rules">${T.rules}</button></div>`);
+}
 
 // ---------- loja ----------
 let tab = "gear", asking = "", paying = false;
@@ -859,7 +874,10 @@ function toast(text) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { box.classList.remove("on"); }, 4200);
 }
-dlg.addEventListener("close", () => { document.body.append($("#toast")); popup(); });
+dlg.addEventListener("close", () => {
+  document.body.append($("#toast"));
+  if (heldUp && !dlg.open && S && myTurn() && S.step === "reveal" && S.called) { heldUp = false; DO.openturn(); }
+});
 
 async function share() {
   const url = inviteUrl();
@@ -879,9 +897,9 @@ const DO = {
     if ($("#nome")) store.set("nome", $("#nome").value.trim());
     setLang(d.lang);
     render();
-    if (dlg.open) openRules();
+    if (dlg.open) openSettings();
   },
-  rules: openRules, history: openHistory, share, wake,
+  rules: openRules, settings: openSettings, history: openHistory, share, wake,
   shop(d) { asking = ""; if (d.tab) tab = d.tab; openShop(); },
   shoptab(d) { tab = d.tab; asking = ""; dlg.scrollTop = 0; openShop(); },
   buy: (d) => buy(d.id),
@@ -909,15 +927,21 @@ const DO = {
   create() { if (!busy) enter({ t: "create", open: asPublic, name: store.get("nome"), token: newToken(), ...identity() }); },
   joinroom(d) { if (!busy) join(d.code); },
   guess(d) { openGuess(Number(d.i)); },
-  setguess(d) { const n = notes(); n.box[Number(d.i)] = Number(d.v); dlg.close(); scribble(); saveNotes(n); },
+  setguess(d) {
+    const n = notes(), full = n.box.every(Boolean), fine = full && rising(n.box);
+    n.box[Number(d.i)] = Number(d.v);
+    dlg.close(); scribble(); saveNotes(n);
+    // Acabou de preencher o último, ou de consertar a ordem.
+    if (n.box.every(Boolean) && (!full || (!fine && rising(n.box))) && canPlay()) openReady();
+  },
+  claim() { heldUp = false; const nums = notes().box; dlg.close(); send("declare", { nums }); },
   invite: () => open("convite", `<h2>${T.room(S.code)}</h2>${invite()}<p class="hint">${T.comeBack}</p>${closeBtn()}`),
-  mute() {
-    muted = !muted;
+  mute(d, on = muted) {
+    muted = !on;
     store.set("mudo", muted);
     setMuted(muted);
     for (const el of document.querySelectorAll(".mute")) el.outerHTML = muteBtn();
-    if (dlg.open && dlg.dataset.kind === "menu") openMenu();
-    voice(look.avatar, "yes", 0.12);
+    if (!muted) voice(look.avatar, "yes", 0.12);
   },
   menu: openMenu,
   tutorial() { step = 0; openTutorial(); },
@@ -930,11 +954,10 @@ const DO = {
     if (calling || !myTurn() || S.step !== "reveal") return;
     if (ws?.readyState !== 1) return toast(T.noConn);
     if (!S.called) send("call");
-    calling = true; // o pop-up fica até a multidão aparecer: nunca há um vazio no meio
-    const btn = $("#pop button"); if (btn) btn.disabled = true;
+    calling = true; // a mesa continua à vista até a multidão aparecer: nunca há um vazio no meio
+    const btn = $("#strip .btn"); if (btn) btn.disabled = true;
     await turn.open(S.supply, { table: S.table });
     calling = false;
-    popup();
   },
   simple: () => { turn.drop(); toast(T.simpleNow); },
   simplemode() { simple.set(!simple.on); dlg.close(); toast(simple.on ? T.simpleNow : T.simpleGone); },
@@ -979,8 +1002,8 @@ const DO = {
 const CLICK = {
   start: "start", again: "start", create: "start", openturn: "start",
   tile: "select", tocmp: "select", by: "select", kind: "select", bots: "select", shoptab: "select", lang: "select",
-  pos: "ask", cmp: "ask", shout: "ask",
-  menu: "slide", rules: "slide", shop: "slide", history: "slide", invite: "slide", guess: "slide", declare: "slide", tutorial: "slide", tutnext: "slide", tutprev: "slide", close: "slide", profile: "slide", peek: "slide",
+  pos: "ask", cmp: "ask", shout: "ask", claim: "ask",
+  menu: "slide", settings: "slide", rules: "slide", shop: "slide", history: "slide", invite: "slide", guess: "slide", declare: "slide", tutorial: "slide", tutnext: "slide", tutprev: "slide", close: "slide", profile: "slide", peek: "slide",
   cross: null, seen: null, setguess: null, buy: null, poor: null, equip: null, wall: null, avatar: null, mute: null, reveal: null,
 };
 function pickFromCrowd(c, one) {
@@ -1008,6 +1031,8 @@ document.addEventListener("change", (e) => {
     setLook({ rookie: e.target.checked });
     for (const el of document.querySelectorAll("[data-rookie]")) el.checked = e.target.checked;
   }
+  if ("sound" in e.target.dataset) { DO.mute(null, e.target.checked); $("[data-volume]", dlg).disabled = muted; }
+  if ("volume" in e.target.dataset) { store.set("volume", volume); voice(look.avatar, "yes", 0.14); }
   if (e.target.id === "nomore") store.set("semtutorial", e.target.checked);
   if (box ?? guess) {
     const n = notes();
@@ -1016,6 +1041,7 @@ document.addEventListener("change", (e) => {
   }
 });
 document.addEventListener("input", (e) => { 
+  if ("volume" in e.target.dataset) { volume = Number(e.target.value); setVolume(volume / 100); }
   if (e.target.id === "codigo") e.target.value = cleanCode(e.target.value);
   if (e.target.id === "nome") { store.set("nome", e.target.value.trim()); $("#plate").textContent = e.target.value || "…"; }
 });

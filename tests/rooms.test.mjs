@@ -180,7 +180,7 @@ test("a lista mostra só salas públicas esperando gente, sem nomes", async () =
 });
 
 test("a preparação anda sozinha pela rede, com bots, e o relógio joga por quem dorme", async () => {
-  const { url } = await boot(memoryStore(), { botPace: 0.01, times: { wheel: 40, intro: 0, draft: 400, turn: 60, air: 0 } });
+  const { url } = await boot(memoryStore(), { botPace: 0.01, times: { wheel: 40, intro: 0, draft: 400, think: 40, turn: 40, clue: 60, show: 0, lag: 0, air: 0 } });
   const a = new Client(url, "ana");
   await a.send({ t: "create", name: "Ana" });
   await a.act("bots", { total: 4 });
@@ -193,5 +193,6 @@ test("a preparação anda sozinha pela rede, com bots, e o relógio joga por que
   assert.ok(s.players.every((p) => p.tiles.length === 5) && s.table.length === 5);
   assert.ok(s.players.find((p) => p.id === s.me).tiles.every((t) => t.n === undefined));
   const late = await a.state((x) => x.log.some((e) => e.t === "late" && e.p === x.me));
-  assert.ok(!late.log.some((e) => e.t === "reveal" && e.p === late.me), "ninguém escolhe por quem não apertou o botão");
+  assert.ok(late.log.some((e) => e.t === "reveal" && e.p === late.me && e.auto), "a multidão veio sozinha e o computador escolheu");
+  assert.ok(!late.log.some((e) => ["pos", "cmp"].includes(e.t) && e.p === late.me), "ninguém pede a dica por ela");
 });

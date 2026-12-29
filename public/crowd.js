@@ -11,47 +11,69 @@ export const elapsed = (now, last, least) => (!last ? 1000 : now - last < least 
 export class Crowd {
   constructor() { this.list = []; this.onhop = null; }
 
-  /** Deixa na tela exatamente `supply[c]` gelecos de cada cor, mantendo os que já estavam. */
+  /** Deixa na tela exatamente `supply[c]` gelecos de cada cor. `soft`: só tira, à vista; os outros ficam onde estão. */
   fill(supply, area, soft = false) {
-    const had = this.list.length;
     supply.forEach((q, c) => {
       const same = this.list.filter((g) => g.c === c && !g.gone && !g.fly);
-      // `soft`: encolhem e somem à vista, em vez de sumir de repente.
-      for (const g of same.slice(q)) if (soft) g.gone = true; else this.list.splice(this.list.indexOf(g), 1);
+      for (const g of same.slice(q)) if (soft) this.drop(g); else this.list.splice(this.list.indexOf(g), 1);
       for (let k = same.length; k < q; k++) this.list.push(this._born(c));
     });
-    if (!soft) this.resize(area);
-    if (!had) this.list.sort(() => Math.random() - 0.5).forEach((g, i) => this._place(g, i));
-    else for (const g of this.list) if (g.x === null) this._place(g, this.list.indexOf(g));
+    if (!soft || this.list.some((g) => !g.home)) this.resize(area);
   }
   _born(c) {
     return { c, x: null, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 0, sv: 0, l: 0, lv: 0, goo: 0.02, sag: 0, turn: rand(-0.4, 0.4), spin: 0,
-      state: "rest", wait: rand(0.1, 1.6), seed: rand(0, 99), size: rand(0.92, 1.08), mood: Math.random() < 0.45 ? 1 : 0, pop: 0 };
+      state: "rest", wait: rand(0.1, 1.6), seed: rand(0, 99), size: rand(0.95, 1.05), mood: Math.random() < 0.45 ? 1 : 0, pop: 0 };
   }
-  // Espalhados em grade torta: ninguém nasce escondido atrás de outro.
-  _place(g, i) {
-    const { x, y, w, h } = this.area, n = this.list.length, cols = Math.max(3, Math.round(Math.sqrt((n * w) / h) * 1.05)), rows = Math.ceil(n / cols), r = Math.floor(i / cols);
-    const inRow = r === rows - 1 ? n - r * cols : cols;
-    g.x = x + ((i % cols) + 0.5 + rand(-0.22, 0.22)) * (w / inRow);
-    g.y = y + (r + 0.62 + rand(-0.2, 0.2)) * (h / rows);
-    this._hold(g);
+  /**
+   * Um lugar para cada um, espalhados por igual pela tela inteira: fileiras com quase o mesmo número de gelecos,
+   * e o tamanho calculado para sobrar espaço dos lados e em cima. Ninguém entra no lugar do outro.
+   */
+  _homes(n) {
+    const { x, y, w, h } = this.area;
+    let best = { size: 0 };
+    for (let rows = 1; rows <= n; rows++) {
+      const size = Math.min(w / Math.ceil(n / rows) / 1.16, h / rows / 1.34);
+      if (size > best.size) best = { rows, size };
+    }
+    const { rows, size } = best, homes = [];
+    this.w = Math.min(size, 128);
+    this.room = Math.max(0, w / Math.ceil(n / rows) - this.w * 1.08) / 2; // folga para os lados
+    for (let r = 0; r < rows; r++) {
+      // As fileiras maiores e menores se alternam, e as de trás aparecem nos vãos das da frente.
+      const many = Math.floor(((r + 1) * n) / rows) - Math.floor((r * n) / rows);
+      for (let i = 0; i < many; i++) homes.push({ x: x + ((i + 0.5) * w) / many, y: y + ((r + 1) * h) / rows - Math.min(h / rows - this.w * 1.2, this.w) * 0.35, row: r });
+    }
+    return homes;
   }
+  /** Refaz os lugares para quem está na tela; cada um fica com o mais perto de onde já estava. */
   resize(area) {
-    const old = this.area;
+    const old = this.area ?? area, list = this.list.filter((g) => !g.gone && !g.fly);
     this.area = area;
-    this.w = clamp(Math.sqrt((area.w * area.h) / Math.max(12, this.list.length)) * 0.93, 38, 150);
-    if (old) for (const g of this.list) if (g.x !== null) {
-      g.x = area.x + ((g.x - old.x) / old.w) * area.w;
-      g.y = area.y + ((g.y - old.y) / old.h) * area.h;
-      this._hold(g);
+    this.homes = this._homes(Math.max(1, list.length));
+    for (const g of list) {
+      g.home = null;
+      g.px = g.x === null ? area.x + Math.random() * area.w : area.x + ((g.x - old.x) / old.w) * area.w;
+      g.py = g.x === null ? area.y + Math.random() * area.h : area.y + ((g.y - old.y) / old.h) * area.h;
+    }
+    const wait = new Set(list);
+    for (const home of this.homes) {
+      let near = null, least = Infinity;
+      for (const g of wait) { const d = (g.px - home.x) ** 2 + (g.py - home.y) ** 2; if (d < least) { least = d; near = g; } }
+      if (!near) break;
+      wait.delete(near);
+      home.g = near;
+      Object.assign(near, { home, x: home.x, y: home.y, z: 0, vx: 0, vy: 0, vz: 0, state: "rest" });
     }
   }
+  /** Some à vista e deixa o lugar livre. */
+  drop(g) { g.gone = true; this._free(g); }
+  _free(g) { if (g.home?.g === g) g.home.g = null; g.home = null; }
   _hold(g) {
-    const { x, y, w, h } = this.area, half = this.w * 0.42;
+    const { x, y, w, h } = this.area, half = this.w * 0.5;
     g.x = clamp(g.x, x + half, x + w - half);
-    g.y = clamp(g.y, y + this.w * 0.9, y + h);
+    g.y = clamp(g.y, y + this.w, y + h);
   }
-  width(g) { return this.w * g.size * (0.86 + 0.26 * ((g.y - this.area.y) / this.area.h)); }
+  width(g) { return this.w * g.size; }
 
   /** Quem está mais na frente debaixo do dedo. */
   hit(px, py) {
@@ -65,7 +87,7 @@ export class Crowd {
   }
 
   /** Pula até `to()` = { x, y (pés), w } e sai da multidão; então chama `done`. */
-  send(g, to, done) { g.fly = { t: 0, x: g.x, y: g.y, to, done }; g.pop = 1; }
+  send(g, to, done) { this._free(g); g.fly = { t: 0, x: g.x, y: g.y, to, done }; g.pop = 1; }
   _travel(g, dt) {
     const f = g.fly, end = f.to(), k = Math.min(1, (f.t += dt / 0.6)), e = k * k * (3 - 2 * k);
     g.x = f.x + (end.x - f.x) * e; g.y = f.y + (end.y - f.y) * e;
@@ -76,19 +98,21 @@ export class Crowd {
   }
 
   poke(g, force = 1) { g.sv -= 5 * force; g.goo = Math.min(0.16, g.goo + 0.1 * force); g.lv += rand(-9, 9) * force; }
-  /** Todo mundo pula de uma vez, abrindo espaço em volta de um ponto. */
-  cheer(px, py, radius) {
-    for (const g of this.list) {
-      const a = Math.atan2(g.y - py, g.x - px) || rand(0, 6), d = Math.hypot(g.x - px, g.y - py);
-      this._jump(g, px + Math.cos(a) * Math.max(d, radius), py + Math.sin(a) * Math.max(d, radius), rand(0.8, 1.3));
-      g.wait = rand(0, 0.25);
-    }
-  }
+  /** Todo mundo comemora de uma vez, cada um no seu lugar. */
+  cheer() { for (const g of this.list) if (g.home) { this._jump(g, g.home.x, g.home.y, rand(0.9, 1.3)); g.wait = rand(0, 0.25); } }
 
+  /** Para onde pular: quase sempre no próprio lugar, com um passinho; se um vizinho saiu, às vezes ocupa a vaga. */
+  _roam(g) {
+    if (Math.random() < 0.3) {
+      const near = this.homes.filter((o) => !o.g && Math.abs(o.x - g.home.x) < this.w * 2 && Math.abs(o.y - g.home.y) < this.w * 2.1);
+      if (near.length) { const to = near[Math.floor(Math.random() * near.length)]; g.home.g = null; g.home = to; to.g = g; }
+    }
+    return [g.home.x + rand(-1, 1) * Math.min(this.room, this.w * 0.3), g.home.y + rand(-1, 1) * this.w * 0.05];
+  }
   _jump(g, x, y, power) {
-    const { area } = this, half = this.w * 0.42;
+    const { area } = this, half = this.w * 0.5;
     g.tx = clamp(x, area.x + half, area.x + area.w - half);
-    g.ty = clamp(y, area.y + this.w * 0.9, area.y + area.h);
+    g.ty = clamp(y, area.y + this.w, area.y + area.h);
     g.power = power;
     g.state = "crouch";
     g.wait = rand(0.1, 0.17);
@@ -105,11 +129,11 @@ export class Crowd {
       if (g.fly) return;
       g.wait -= dt;
       if (g.state === "rest" && g.wait <= 0) {
-        const far = Math.random() < 0.2 ? 2.6 : 1.15, a = rand(0, Math.PI * 2);
-        this._jump(g, g.x + Math.cos(a) * w * far * rand(0.4, 1), g.y + Math.sin(a) * w * far * rand(0.25, 0.7), Math.random() < 0.16 ? rand(1.25, 1.6) : rand(0.65, 1));
+        const [x, y] = g.home ? this._roam(g) : [g.x, g.y];
+        this._jump(g, x, y, Math.random() < 0.16 ? rand(1, 1.25) : rand(0.55, 0.9));
         if (Math.random() < 0.07) g.spin = Math.random() < 0.5 ? 1 : -1; // pirueta
       } else if (g.state === "crouch" && g.wait <= 0) {
-        g.vz = Math.sqrt(2 * gravity * w * 0.42 * g.power);
+        g.vz = Math.sqrt(2 * gravity * w * 0.34 * g.power);
         const air = (2 * g.vz) / gravity;
         g.vx = (g.tx - g.x) / air; g.vy = (g.ty - g.y) / air; g.air = air; g.flown = 0;
         g.sv += 7 * g.power;
@@ -137,14 +161,6 @@ export class Crowd {
       g.turn += (face - g.turn) * Math.min(1, 6 * dt);
       if (g.pop < 1 && !g.gone) g.pop = Math.min(1, g.pop + dt * 1.7);
     });
-    // Empurra quem ficou grudado, para dar para escolher qualquer um.
-    for (let i = 0; i < this.list.length; i++) for (let j = i + 1; j < this.list.length; j++) {
-      const a = this.list[i], b = this.list[j], dx = b.x - a.x, dy = (b.y - a.y) * 1.5, d = Math.hypot(dx, dy) || 1, near = w * 0.72;
-      if (d >= near || a.state === "air" || b.state === "air" || a.fly || b.fly) continue;
-      const push = ((near - d) / d) * 0.9 * dt;
-      a.x -= dx * push; b.x += dx * push; a.y -= dy * push * 0.7; b.y += dy * push * 0.7;
-      this._hold(a); this._hold(b);
-    }
   }
 
   /** Forma do corpo neste instante; vale para o 3D e para o desenho 2D. */

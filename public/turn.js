@@ -53,7 +53,8 @@ export class TurnScreen {
     root.addEventListener("pointermove", (e) => { this.look = { x: e.clientX, y: e.clientY }; });
     root.addEventListener("pointerdown", (e) => {
       this.look = { x: e.clientX, y: e.clientY };
-      if (this.state !== "idle" || e.target.closest("button")) return;
+      // A multidão pode chegar sozinha: o toque que já estava a caminho da prancheta não escolhe ninguém.
+      if (this.state !== "idle" || e.target.closest("button") || performance.now() - this.born < 450) return;
       const g = this.crowd.hit(e.clientX, e.clientY);
       if (g) this.onpick(g.c, g);
     });
@@ -144,7 +145,7 @@ export class TurnScreen {
     this._ease();
     this.last = 0;
     this.pace = 16;
-    this.since = performance.now();
+    this.since = this.born = performance.now();
     if (calm.matches) this._safe(0); else this._run();
     this._guard();
   }
@@ -190,7 +191,7 @@ export class TurnScreen {
     this.asked.add(c);
     sfx("choose"); voice(c, "pick", 0.14);
     navigator.vibrate?.(15);
-    for (const k of this.crowd.list) if (k.c === c && k !== star) k.gone = true;
+    for (const k of this.crowd.list) if (k.c === c && k !== star) this.crowd.drop(k);
     if (star) this.crowd.send(star, () => { const r = slot.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.bottom - 4, w: r.width * 0.86 }; }, () => voice(c, "land", 0.08));
     return true;
   }
@@ -351,7 +352,7 @@ export class TurnScreen {
     const s = this.show, t = now - s.start, a = ease(clamp(t / SPIN)), f = ease(clamp((t - SPIN - HOLD) / FLY)), land = Math.max(0, t - SPIN) / 1000;
     const wide = Math.min(innerWidth * 0.8, innerHeight * 0.6, 460), mid = { x: (innerWidth - wide) / 2, y: innerHeight * 0.5 - wide * 0.55, w: wide };
     if (t >= SPIN * 0.75 && s.stage < 1) { s.stage = 1; sfx("reveal"); voice(s.star.c, "show", 0.17, 0.42); }
-    if (t >= SPIN && s.stage < 2) { s.stage = 2; this.crowd.cheer(innerWidth / 2, innerHeight * 0.62, wide * 0.75); cheer(); navigator.vibrate?.(25); }
+    if (t >= SPIN && s.stage < 2) { s.stage = 2; this.crowd.cheer(); cheer(); navigator.vibrate?.(25); }
     if (t >= SPIN + HOLD && s.stage < 3 && !calm.matches) { s.stage = 3; this._shrink(s.target); }
     const end = (f && s.target()) || mid;
     const box = f ? { x: lerp(mid.x, end.x, f), y: lerp(mid.y, end.y, f) - Math.sin(f * Math.PI) * 60, w: lerp(mid.w, end.w, f) }

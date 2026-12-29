@@ -1,10 +1,14 @@
 // Todos os sons são criados na hora, sem arquivos: as vozes (voices.js) e um efeito curto para cada ação.
 import { KINDS, RATE, speak } from "./voices.js";
 
-let ctx = null, out = null, noise = null, muted = false;
+let ctx = null, out = null, noise = null, muted = false, volume = 1;
 const last = {};
 
-export const setMuted = (v) => { muted = v; if (out) out.gain.value = v ? 0 : 0.9; };
+// O ouvido não percebe o volume em linha reta: a curva deixa a barrinha natural.
+const loud = () => (muted ? 0 : 0.9 * volume ** 1.7);
+export const setMuted = (v) => { muted = v; if (out) out.gain.value = loud(); };
+/** De 0 a 1. */
+export const setVolume = (v) => { volume = v; if (out) out.gain.value = loud(); };
 // O navegador só libera som depois de um toque (o iPhone, só no fim do toque).
 for (const ev of globalThis.document ? ["pointerdown", "pointerup", "click", "keydown"] : []) addEventListener(ev, () => {
   try {
@@ -12,7 +16,7 @@ for (const ev of globalThis.document ? ["pointerdown", "pointerup", "click", "ke
       ctx = new AudioContext();
       const soft = ctx.createDynamicsCompressor();
       out = ctx.createGain();
-      out.gain.value = muted ? 0 : 0.9;
+      out.gain.value = loud();
       out.connect(soft).connect(ctx.destination);
       noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
       const d = noise.getChannelData(0);
