@@ -504,3 +504,5 @@ dialog[data-kind=fim] { text-align: center; } dialog[data-kind=fim] .row { justi
   #notes { gap: 3px; padding-block: 3px 4px; } #notes .btn { padding-block: 3px; min-height: 30px; font-size: 12px; padding-inline: 9px; } #notes .link { padding-inline: 4px; min-height: 28px; }
 }
 @media (max-width: 340px) { .home .bar .btn { font-size: 13px; padding-inline: 7px !important; } }
+/* só se mexem os gelecos de quem está na vez, os meus e os do meio */
+.stand:not(.turn) .seats .jelly:not(.party) .hop, .stand:not(.turn) .seats .jelly:not(.party) .bod { animation: none; }
