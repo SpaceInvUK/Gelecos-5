@@ -73,7 +73,7 @@ class Mesh {
 }
 
 /** mood: 0 = a cara de sempre daquela cor; 1 = a mesma pessoa, em outro humor. */
-function build(c, face, mood = 0) {
+function build(c, face, mood = 0, back = false) {
   const m = new Mesh(), [top, low] = SKIN[c];
   const skin = ([, y]) => mix(low, top, Math.min(1, Math.max(0, y / 70)));
   m.rings(34, 44, (t, s) => {
@@ -104,6 +104,19 @@ function build(c, face, mood = 0) {
     m.ball([x, y - r * 0.05, z + r * 0.46], [r * pupil, r * pupil, r * 0.26], INK, { ...o, kind: 2, detail: 14 });
     m.ball([x + r * 0.2, y + r * 0.22, z + r * 0.74], [r * 0.17, r * 0.17, r * 0.06], WHITE, { ...o, kind: 2, detail: 8 });
   };
+  // Olhinhos nas costas, em cima do número, para o escolhido nunca ficar sem olhos quando se vira. Mesmo desenho do 2D.
+  if (back) {
+    const small = (x, y, r, pupil, ry = r) => {
+      const k = 0.56, X = -x * k, Y = 69 + (y - 50) * k, z = -(Math.max(frontAt(X, Y), c === 2 ? 20 : 0) - r * k * 0.1), o = { kind: 1, gloss: 1, eyeY: Y };
+      r *= k; ry *= k;
+      m.ball([X, Y, z + r * 0.1], [r + 1.4, ry + 1.4, r * 0.5], INK, { ...o, gloss: 0, detail: 16 });
+      m.ball([X, Y, z], [r, ry, r * 0.62], WHITE, { ...o, detail: 16 });
+      m.ball([X, Y, z - r * 0.46], [r * pupil, r * pupil, r * 0.26], INK, { ...o, kind: 2, detail: 14 });
+      m.ball([X - r * 0.2, Y + r * 0.22, z - r * 0.74], [r * 0.17, r * 0.17, r * 0.06], WHITE, { ...o, kind: 2, detail: 8 });
+    };
+    for (const e of [[[0, 51, 17, 0.54]], [[-14.5, 49, 11.5, 0.68, 13.5], [14.5, 49, 11.5, 0.68, 13.5]], [[-13.5, 51, 13.5, 0.46], [16, 47, 8.6, 0.6]], [[-14.5, 47, 10.5, 0.55], [14.5, 47, 10.5, 0.55]], [[-20, 48, 8, 0.58], [0, 53, 9.8, 0.58], [20, 48, 8, 0.58]]][c]) small(...e);
+    if (c === 3) for (const k of [-1, 1]) m.line([0, 0.25, 0.5, 0.75, 1].map((t) => { const x = k * (2 + t * 13), y = 71.5 + t * 5; return [x, y, -frontAt(x, y) - 3.4]; }), 1.7, [0.55, 0.05, 0.12]);
+  }
   const on = (x, y, out = 0) => [x, y, frontAt(x, y) + out];
   // Bocão aberto com língua, para os humores mais animados.
   const laugh = (x, y, w, h) => { m.ball(on(x, y, -1.2), [w, h, 2.8], INK, { detail: 14 }); m.ball(on(x, y - h * 0.5, 0.5), [w * 0.6, h * 0.42, 2], [1, 0.42, 0.5]); };
@@ -187,8 +200,12 @@ if(D.y>1.5){float r=max(0.,1.-length(G));gl_FragColor=vec4(1.,.95,.62,.0)*r*r*(D
 // Entre duas fotos, cada uma desliza conforme a curva do corpo: o rosto gira de verdade, sem fantasma.
 float x=G.x*50./37.,y=(G.y*57.+47.)/84.,s=slice*.33*.2618*sqrt(max(0.,1.-x*x-y*y*y*y));
 vec4 t=mix(texture2D(num,U.xy-vec2(s*D.x,0.)),texture2D(num,U.zw+vec2(s*(1.-D.x),0.)),D.x);gl_FragColor=vec4(t.rgb*D.z,t.a)*D.y;}`;
-const ANGLES = 24, FRONT = 7; // fotos em volta toda; de frente, mais 7 de olhos fechados e 7 no outro humor
-const EACH = ANGLES + FRONT * 2, COLS = 15, ROWS = 13, CELLS = SKIN.length * EACH, FLOATS = 16, MOST = 170;
+// Fotos de cada cor: 24 em volta toda; depois, só de frente, séries de olhos: [humor, fechados?, olhar, quantos ângulos para cada lado].
+const ANGLES = 24, SERIES = [[0, 1, 0, 3], [1, 0, 0, 3], [1, 1, 0, 2], [0, 0, -1, 2], [0, 0, 1, 2], [1, 0, -1, 2], [1, 0, 1, 2]];
+const GAZE = [5.6, 3.3, 3.4, 3, 2.8]; // quanto a pupila de cada cor anda para o lado
+const SHOTS = [...Array.from({ length: ANGLES }, (_, k) => ({ k, mood: 0, shut: 0, side: 0 }))];
+for (const row of SERIES) { const [mood, shut, side, half] = row; row.first = SHOTS.length + half; for (let k = -half; k <= half; k++) SHOTS.push({ k, mood, shut, side }); }
+const EACH = SHOTS.length, COLS = 18, ROWS = 18, CELLS = SKIN.length * EACH, FLOATS = 16, MOST = 170;
 const GX = 5, GY = 9; // divisões da malha
 
 /** Número e pontinhos desenhados nas costas. */
@@ -196,10 +213,10 @@ function label(n, dots) {
   const cv = document.createElement("canvas"), g = cv.getContext("2d");
   cv.width = cv.height = 256;
   g.textAlign = "center"; g.lineJoin = "round"; g.strokeStyle = "#2a1c4a"; g.fillStyle = "#fff";
-  g.font = '800 166px "Baloo 2", sans-serif'; g.lineWidth = 28;
-  g.strokeText(n, 128, 158); g.fillText(n, 128, 158);
+  g.font = '800 150px "Baloo 2", sans-serif'; g.lineWidth = 26;
+  g.strokeText(n, 128, 166); g.fillText(n, 128, 166);
   g.lineWidth = 10;
-  for (let i = 0; i < dots; i++) { g.beginPath(); g.arc(128 + (i - (dots - 1) / 2) * 58, 212, 19, 0, 7); g.fill(); g.stroke(); }
+  for (let i = 0; i < dots; i++) { g.beginPath(); g.arc(128 + (i - (dots - 1) / 2) * 56, 215, 18, 0, 7); g.fill(); g.stroke(); }
   return cv;
 }
 
@@ -224,8 +241,8 @@ export function createStage(canvas, { face = true, keep = false, solo = false } 
   const A3 = [["p", 3, 0], ["n", 3, 12], ["col", 3, 24], ["k", 3, 36]].map(([n, size, off]) => [P3.a(n), size, off]);
   const buffer = (type, data, use = gl.STATIC_DRAW) => { const b = gl.createBuffer(); gl.bindBuffer(type, b); gl.bufferData(type, data, use); return b; };
   const models = [];
-  const model = (c, mood = 0) => (models[c + mood * 5] ??= (() => {
-    const m = build(c, face, mood);
+  const model = (c, mood = 0, back = false) => (models[c + mood * 5 + (back ? 10 : 0)] ??= (() => {
+    const m = build(c, face, mood, back);
     return { vb: buffer(gl.ARRAY_BUFFER, new Float32Array(m.v)), ib: buffer(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(m.i)), count: m.i.length, shell: m.shell };
   })());
   const texture = (w, h, data = null) => {
@@ -243,8 +260,8 @@ export function createStage(canvas, { face = true, keep = false, solo = false } 
   };
 
   /** Modelo 3D completo. `box` = centro x, pés y e escala, já em coordenadas de recorte. */
-  function solid({ c, mood = 0, turn = 0, tall = 1, wide = 1, lean = 0, phase = 0, blink = 1, look = [0, 0], alpha = 1, number: ink = 0, goo = [0, 0, 0, 0] }, box) {
-    const m = model(c, mood);
+  function solid({ c, mood = 0, back = false, turn = 0, tall = 1, wide = 1, lean = 0, phase = 0, blink = 1, look = [0, 0], alpha = 1, number: ink = 0, goo = [0, 0, 0, 0] }, box) {
+    const m = model(c, mood, back);
     gl.useProgram(P3.prog);
     if (div) for (const k of QA) div.vertexAttribDivisorANGLE(k, 0);
     gl.bindTexture(gl.TEXTURE_2D, number);
@@ -340,8 +357,8 @@ export function createStage(canvas, { face = true, keep = false, solo = false } 
       if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error("framebuffer");
       if (gl.getError() === gl.OUT_OF_MEMORY) throw new Error("memória de vídeo");
       for (let i = 0; i < CELLS; i++) {
-        const c = Math.floor(i / EACH), k = i % EACH, extra = k >= ANGLES, mood = k >= ANGLES + FRONT ? 1 : 0, turn = ((extra ? ((k - ANGLES) % FRONT) - (FRONT >> 1) : k) / ANGLES) * Math.PI * 2;
-        pose3d({ c, mood, turn, blink: extra && !mood ? 0.1 : 1 }, cw * 2, ch * 2, 100, 114, 10);
+        const c = Math.floor(i / EACH), { k, mood, shut, side } = SHOTS[i % EACH];
+        pose3d({ c, mood, turn: (k / ANGLES) * Math.PI * 2, blink: shut ? 0.1 : 1, look: [side * GAZE[c], 0] }, cw * 2, ch * 2, 100, 114, 10);
         gl.bindFramebuffer(gl.FRAMEBUFFER, atlas.fb);
         gl.viewport((i % COLS) * cw, Math.floor(i / COLS) * ch, cw, ch);
         // A malha cobre 100 x 114 com os pés em 10: preenche a célula inteira.
@@ -368,13 +385,14 @@ export function createStage(canvas, { face = true, keep = false, solo = false } 
     clear() { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); wipe(solo ? BOTH : COLOR); },
     shadow(x, y, w, alpha) { add(x, y + w * 0.075, w / 100, 0.13, 0.82, 0, 0, 0, 0, 0, 0, 0, 0, -alpha, 1, 0); },
     /** Geleco da multidão, na caixa CSS (x, y, w) que equivale à caixa 100 x 114 do SVG. */
-    sprite({ c, mood, x, y, w, turn, tall, wide, lean, phase, blink, goo, dim = 1 }) {
-      const s = w / 100, t = turn / (Math.PI * 2) * ANGLES, base = Math.floor(t), first = c * EACH, half = FRONT >> 1;
-      const cell = (k) => {
-        const r = ((k % ANGLES) + ANGLES) % ANGLES, near = r > ANGLES / 2 ? r - ANGLES : r;
-        return first + (Math.abs(near) <= half && (blink < 0.5 || mood) ? ANGLES + near + half + (blink < 0.5 ? 0 : FRONT) : r);
-      };
-      add(x + 50 * s, y + 104 * s, s, tall, wide, lean, phase, goo[0], goo[1], goo[2], cell(base), cell(base + 1), t - base, 1, dim, goo[3]);
+    sprite({ c, mood, gaze = 0, x, y, w, turn, tall, wide, lean, phase, blink, goo, dim = 1 }) {
+      const s = w / 100, t = turn / (Math.PI * 2) * ANGLES, base = Math.floor(t), first = c * EACH;
+      const r = ((base % ANGLES) + ANGLES) % ANGLES, near = r >= ANGLES / 2 ? r - ANGLES : r, shut = blink < 0.5 ? 1 : 0;
+      // As duas fotos vizinhas vêm sempre da mesma série: senão os olhos sairiam em dobro.
+      const fits = (m, z, g) => SERIES.find((q) => q[0] === m && q[1] === z && q[2] === g && near >= -q[3] && near < q[3]);
+      const row = (shut ? fits(mood, 1, 0) ?? fits(0, 1, 0) : fits(mood, 0, gaze)) ?? (mood ? fits(1, 0, 0) : null);
+      const cell = (k) => first + (row ? row.first + k : (r + k - near + ANGLES) % ANGLES);
+      add(x + 50 * s, y + 104 * s, s, tall, wide, lean, phase, goo[0], goo[1], goo[2], cell(near), cell(near + 1), t - base, 1, dim, goo[3]);
     },
     /** Manda para a tela tudo o que foi pedido até aqui. */
     paint() { flush(atlas.tex, this.w, this.h, atlas.cell); },

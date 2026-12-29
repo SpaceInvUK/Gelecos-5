@@ -5,7 +5,7 @@
 import { Crowd, elapsed } from "./crowd.js";
 import { T } from "./i18n.js";
 import { colorOf, dotsOf, jelly } from "./jelly.js";
-import { cheer, tune, voice } from "./sound.js";
+import { cheer, sfx, voice } from "./sound.js";
 
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const ease = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
@@ -188,7 +188,7 @@ export class TurnScreen {
     if (this.asked.has(c) || this.draft.have.some((t) => t.c === c)) return false;
     const star = g ?? this.crowd.list.find((k) => k.c === c && !k.gone && !k.fly), slot = this.root.querySelector(`.slot.c${c}`);
     this.asked.add(c);
-    voice(c, "pick", 0.14);
+    sfx("choose"); voice(c, "pick", 0.14);
     navigator.vibrate?.(15);
     for (const k of this.crowd.list) if (k.c === c && k !== star) k.gone = true;
     if (star) this.crowd.send(star, () => { const r = slot.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.bottom - 4, w: r.width * 0.86 }; }, () => voice(c, "land", 0.08));
@@ -214,7 +214,7 @@ export class TurnScreen {
     this.state = "wait";
     this.crowd.poke(this.star, 1.6);
     this.root.classList.add("picked");
-    voice(c, "pick", 0.16);
+    sfx("choose"); voice(c, "pick", 0.16);
     return true;
   }
   /** O servidor não aceitou ou a conexão caiu: pode escolher de novo. */
@@ -240,7 +240,7 @@ export class TurnScreen {
     const title = this.root.querySelector("h2");
     title.setAttribute("aria-label", T.jellyBack(T.colors[c], n, T.dots(dotsOf(n))));
     this.root.querySelector(".say").innerHTML = "&nbsp;";
-    if (calm.matches) { this.show.start = performance.now() - SPIN; this._safe(0); tune("reveal"); await wait(1500); } else {
+    if (calm.matches) { this.show.start = performance.now() - SPIN; this._safe(0); sfx("reveal"); await wait(1500); } else {
       await new Promise((ok) => { this.done = ok; setTimeout(ok, SPIN + HOLD + FLY + 1500); }); // aba escondida não prende a tela
     }
     this.close(true);
@@ -350,7 +350,7 @@ export class TurnScreen {
   _star(now) {
     const s = this.show, t = now - s.start, a = ease(clamp(t / SPIN)), f = ease(clamp((t - SPIN - HOLD) / FLY)), land = Math.max(0, t - SPIN) / 1000;
     const wide = Math.min(innerWidth * 0.8, innerHeight * 0.6, 460), mid = { x: (innerWidth - wide) / 2, y: innerHeight * 0.5 - wide * 0.55, w: wide };
-    if (t >= SPIN * 0.75 && s.stage < 1) { s.stage = 1; tune("reveal"); }
+    if (t >= SPIN * 0.75 && s.stage < 1) { s.stage = 1; sfx("reveal"); voice(s.star.c, "show", 0.17, 0.42); }
     if (t >= SPIN && s.stage < 2) { s.stage = 2; this.crowd.cheer(innerWidth / 2, innerHeight * 0.62, wide * 0.75); cheer(); navigator.vibrate?.(25); }
     if (t >= SPIN + HOLD && s.stage < 3 && !calm.matches) { s.stage = 3; this._shrink(s.target); }
     const end = (f && s.target()) || mid;
@@ -363,8 +363,8 @@ export class TurnScreen {
     const kick = a < 1 || f || calm.matches ? 0 : Math.exp(-land * 5) * Math.sin(land * 14) * 0.12 * box.w;
     box.x -= kick / 2; box.y -= kick * 0.6; box.w += kick;
     return { fly: calm.matches ? 0 : f, dim: 1 - 0.58 * a * (1 - f), glow: 0.6 * clamp(a * 2 - 1) * (1 - f), pose: {
-      c: s.star.c, mood: s.star.mood, ...box, turn: a * Math.PI * 3, tall: 1 - wob, wide: 1 / Math.sqrt(1 - wob), lean: calm.matches ? 0 : Math.sin(land * 11) * Math.exp(-land * 2.4) * 0.9,
-      phase: now / 400, goo: [0.02 + 0.09 * Math.exp(-land * 2.2) * (a < 1 ? a : 1), now / 90, 0, calm.matches ? 0 : 0.006], number: clamp(a * 3),
+      c: s.star.c, mood: s.star.mood, back: true, look: [calm.matches || a < 1 ? 0 : [0, 1.5, 0, -1.5][Math.floor(t / 420) % 4], 0], ...box, turn: a * Math.PI * 3, tall: 1 - wob, wide: 1 / Math.sqrt(1 - wob), lean: calm.matches ? 0 : Math.sin(land * 11) * Math.exp(-land * 2.4) * 0.9,
+      phase: now / 400, blink: calm.matches || (t / 1000 + 0.4) % 1.7 > 0.11 ? 1 : 0.1, goo: [0.02 + 0.09 * Math.exp(-land * 2.2) * (a < 1 ? a : 1), now / 90, 0, calm.matches ? 0 : 0.006], number: clamp(a * 3),
     } };
   }
 

@@ -28,18 +28,27 @@ Português, italiano e inglês. Cada aparelho segue o próprio idioma, mesmo com
   fica na tábua, sob os pés de cada um; embaixo, as respostas sobre pontinhos (= ou ≠), que encolhem para caber sempre no mesmo espaço. Depois, os 60 números.
 - **Bots** completam a mesa para 2, 3 ou 4, até para quem joga sozinho, e cedem o lugar quando chega alguém.
 - **Fim de partida** com medalhas, tempo, rodadas, peças reais, chutes e números de cada pessoa.
-- **Sons** feitos na hora pelo navegador, sem arquivos de áudio, com botão para desligar em todas as telas.
+- **Sons** feitos na hora pelo navegador, sem arquivos de áudio: uma voz para cada cor e um efeito para cada ação, com botão para desligar em todas as telas.
 - **Modo Rookie**: o computador sombreia na prancheta o que já dá para eliminar, e os outros veem o selo.
 - **Tutorial** de 4 passos logo antes da partida, com "não mostrar de novo". Reabre pelo menu.
 
-## Prêmios
+## Moedas e loja
 
-Partida até o fim vale 1 gota de geleca; vitória vale 3. São 20 acessórios, 4 para cada cor, liberados de 1 a 90 gotas.
-Quem sai no meio não ganha. Regras e catálogo ficam em `public/gear.js`: para criar um acessório, acrescente um item à
-lista `ITEMS` (o formato está explicado lá).
+Partida até o fim vale 1 moeda. Quem vence ganha mais 1, e mais 1 por pessoa derrotada (bots contam): 3 moedas em dupla,
+4 em trio, 5 em quarteto. Quem sai no meio não ganha.
 
-O servidor conta as gotas e entrega ao aparelho um passe assinado, por isso o progresso continua mesmo quando o servidor
-reinicia. Limpar os dados do navegador ou trocar de aparelho recomeça do zero. Trocar a variável `PASS_SECRET` anula os passes.
+A loja tem 20 acessórios, 4 para cada cor, e 10 fundos artísticos; outros 8 fundos são de graça. Preços e catálogo ficam em
+`public/gear.js`: mude `price` para mudar um preço, ou acrescente um item em `ITEMS` ou `WALLS`. Os fundos da loja são
+desenhados por `tools/gerar-fundos.py`.
+
+O servidor conta as moedas, confere cada compra (`lib/wallet.mjs`) e entrega ao aparelho um passe assinado; por isso tudo
+continua mesmo quando ele reinicia. Limpar os dados do navegador ou trocar de aparelho recomeça do zero. Trocar a variável
+`PASS_SECRET` anula os passes. Quem tinha prêmios do sistema antigo continua com eles, e as gotas que sobraram viraram moedas.
+
+## Vozes e sons
+
+Cada cor tem uma voz calculada na hora (`public/voices.js`): um modelo simples de garganta e boca, com altura, rouquidão,
+sopro e falas próprias. São guardadas depois da primeira vez, para não pesar. Cada ação tem o seu efeito em `public/sound.js`.
 
 ## Desempenho
 
@@ -72,8 +81,15 @@ assinadas, e as devolve na visita seguinte.
 ## Testar de graça no Render
 
 Abra <https://render.com/deploy?repo=https://github.com/SpaceInvUK/gelecos-5>, entre com o GitHub e confirme. O `render.yaml`
-já traz a configuração. Sem uso por 15 minutos o servidor dorme: a próxima visita leva cerca de 1 minuto para abrir, e as
-salas abertas somem. Os prêmios continuam no aparelho de cada um. Cada push na `main` publica de novo.
+já traz a configuração. Cada push na `main` publica de novo.
+
+Sem uso por 15 minutos o servidor grátis dorme, e as salas abertas somem. Acordar leva cerca de 1 minuto. As moedas e as
+compras continuam no aparelho de cada um. Enquanto isso:
+
+- Quem já jogou naquele aparelho abre o jogo na hora, de uma cópia guardada (`public/sw.js`), e vê a tela "Ligando o
+  servidor", que tenta de novo sozinha até ele responder (`public/wake.js`). A cópia se renova a cada visita.
+- Quem abre pela primeira vez com ele dormindo vê antes a página de espera do próprio Render.
+- Arquivo novo em `public/` precisa entrar na lista de `public/sw.js`; um teste avisa se faltar.
 
 ## Publicar na Netlify
 
@@ -98,7 +114,8 @@ O Netlify Server está em Acesso Antecipado, com lançamento geral marcado para 
 |---|---|
 | Regras (módulo puro) | `lib/game.mjs` |
 | Salas, lista pública, reconexão e gravação | `lib/rooms.mjs`, `lib/stores.mjs` |
-| Passe dos prêmios e linhas do diário, assinados | `lib/pass.mjs` |
+| Moedas e compras | `lib/wallet.mjs`, `public/shop.js` |
+| Passe da carteira e linhas do diário, assinados | `lib/pass.mjs` |
 | Bots e diário de partidas | `lib/bots.mjs`, `lib/diary.mjs` |
 | Servidor do Render e de desenvolvimento | `dev.mjs` |
 | Entrada do servidor na Netlify | `netlify/server/index.mjs` |
@@ -106,7 +123,8 @@ O Netlify Server está em Acesso Antecipado, com lançamento geral marcado para 
 | Traduções | `public/i18n.js` |
 | Bonequinhos na mesa e em 3D | `public/jelly.js`, `public/gel3d.js` |
 | Tela do turno e física da multidão | `public/turn.js`, `public/crowd.js` |
-| Sons | `public/sound.js` |
+| Vozes e efeitos | `public/voices.js`, `public/sound.js` |
+| Servidor dormindo | `public/wake.js`, `public/sw.js` |
 | Medalhas e estatísticas | `public/stats.js` |
 | Roletas | `public/wheel.js` |
 | Proteção para navegador antigo | `public/boot.js` |

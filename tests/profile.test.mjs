@@ -3,41 +3,70 @@ import { test } from "node:test";
 import { deal } from "./deal.mjs";
 import { act, addPlayer, newRoom, viewFor } from "../lib/game.mjs";
 import { readPass, signPass } from "../lib/pass.mjs";
-import { ITEMS, cleanLook, nextPrize, pointsOf } from "../public/gear.js";
+import { credit, empty, modern, purchase } from "../lib/wallet.mjs";
+import { GOODS, ITEMS, WALLS, cleanLook } from "../public/gear.js";
 import { candidates } from "../public/deduce.js";
-import { dotsOf } from "../public/jelly.js";
+import { MOODS, dotsOf, jelly } from "../public/jelly.js";
 
-const ctx = { isOnline: () => true, canSkip: false, points: 0 };
+const ctx = { isOnline: () => true, canSkip: false, owned: [] };
 
-test("prêmio só entra no corpo depois de ganho, um por lugar em cada cor, e os outros veem", () => {
-  const look = { avatar: 3, wall: "nuvens", gear: ["cartola", "laco", "skate", "nada", "__proto__"] };
-  assert.deepEqual(cleanLook(look, 2).gear, []);
-  assert.deepEqual(cleanLook(look, 6), { avatar: 3, wall: "nuvens", rookie: false, gear: ["laco", "cartola"] });
+test("só se usa o que foi comprado, um por lugar em cada cor, e os outros veem", () => {
+  const look = { avatar: 3, wall: "ouro", gear: ["cartola", "laco", "skate", "nada", "__proto__"] };
+  assert.deepEqual(cleanLook(look, ["festa"]), { avatar: 3, wall: "liso", rookie: false, gear: [] });
+  const owned = ["laco", "cartola", "ouro"];
+  assert.deepEqual(cleanLook(look, owned), { avatar: 3, wall: "ouro", rookie: false, gear: ["laco", "cartola"] });
+  assert.equal(cleanLook({ wall: "nuvens" }).wall, "nuvens", "os fundos básicos são de todos");
   const room = newRoom("TEST", 0);
-  const a = addPlayer(room, "a", "Ana", { look, points: 6, pid: "segredo" }), b = addPlayer(room, "b", "Bia");
+  const a = addPlayer(room, "a", "Ana", { look, owned, pid: "segredo" }), b = addPlayer(room, "b", "Bia");
   const seen = viewFor(room, b.id, ctx);
-  assert.deepEqual(seen.players[0].look, cleanLook(look, 6));
+  assert.deepEqual(seen.players[0].look, cleanLook(look, owned));
   assert.ok(!JSON.stringify(seen).includes("segredo"));
-  act(room, a.id, "look", { look, points: 99 }, { ...ctx, points: 0 });
-  assert.deepEqual(a.look.gear, [], "o cliente não inventa gotas");
+  act(room, a.id, "look", { look, owned: ["ouro"] }, ctx);
+  assert.deepEqual([a.look.gear, a.look.wall], [[], "liso"], "o cliente não inventa compras");
 });
 
-test("quem perde também avança, só que mais devagar, e o próximo prêmio é explicado", () => {
-  assert.equal(pointsOf({ wins: 0, games: 4 }), 4);
-  assert.equal(pointsOf({ wins: 4, games: 4 }), 12);
-  const next = nextPrize({ wins: 0, games: 2 });
-  assert.deepEqual([next.item.id, next.games, next.wins], ["laco", 1, 1]);
-  assert.equal(nextPrize({ wins: 0, games: 999 }), null);
-  assert.deepEqual(ITEMS.map((i) => i.at), ITEMS.map((i) => i.at).toSorted((x, y) => x - y));
-  assert.equal(new Set(ITEMS.map((i) => i.id)).size, ITEMS.length);
-  for (const item of ITEMS) for (const l of ["pt", "it", "en"]) assert.ok(item.name[l] && item.art(true) && item.art(false));
+test("moedas: 1 por jogar; quem vence ganha mais 1, e mais 1 por derrotado", () => {
+  assert.equal(credit(empty(), "x", false, 4).coins, 1);
+  for (const [people, coins] of [[2, 3], [3, 4], [4, 5]]) assert.equal(credit(empty(), "x", true, people).coins, coins);
+});
+
+test("compra: desconta o preço, uma vez só, e nunca fica devendo", () => {
+  const rich = { ...empty(), coins: 13 }, one = purchase(rich, "cartola");
+  assert.deepEqual([one.coins, one.owned, one.rev], [5, ["cartola"], 1]);
+  assert.throws(() => purchase(one, "cartola"), { message: "haveItem" });
+  assert.throws(() => purchase(one, "ouro"), { message: "noCoins" });
+  for (const id of ["liso", "nada", "__proto__", "undefined"]) assert.throws(() => purchase(rich, id), { message: "noItem" });
+});
+
+test("o catálogo não tem nomes repetidos, tem preço e está nos três idiomas", () => {
+  assert.equal(GOODS.size, ITEMS.length + WALLS.filter((w) => w.price).length);
+  for (const good of GOODS.values()) assert.ok(Number.isInteger(good.price) && good.price > 0, good.id);
+  for (const good of [...ITEMS, ...WALLS]) for (const l of ["pt", "it", "en"]) assert.ok(good.name[l], good.id);
+});
+
+test("todos os olhos ficam na frente do chapéu, do número e da roupa, com pupila aberta em todos os humores", () => {
+  for (const item of ITEMS) for (const mood of MOODS) for (const n of [0, item.c + 56]) {
+    const html = jelly(item.c, n, { gear: [item.id], mood, label: "" }), art = html.indexOf(item.art(Boolean(n)));
+    assert.ok(art > 0, item.id);
+    assert.equal(html.split('class="pupil"').length - 1, [1, 2, 2, 2, 3][item.c], `${item.id} ${mood}`);
+    if (item.slot !== "rosto") assert.ok(html.indexOf('class="eye"') > art, item.id);
+    if (n) assert.ok(html.indexOf('class="eye"') > html.indexOf('class="num"'));
+  }
 });
 
 test("o passe só vale para a pessoa certa e sem alteração", () => {
-  const pass = signPass("p1", { wins: 2, games: 5, last: "x" });
-  assert.deepEqual(readPass("p1", pass), { wins: 2, games: 5, last: "x" });
-  const forged = `${Buffer.from('[99,99,"x"]').toString("base64url")}.${pass.split(".")[1]}`;
+  const mine = { wins: 2, games: 5, last: "x", coins: 7, owned: ["laco"], rev: 6 }, pass = signPass("p1", mine);
+  assert.deepEqual(readPass("p1", pass), mine);
+  const all = signPass("p1", { ...mine, owned: [...GOODS.keys()] });
+  assert.equal(readPass("p1", all).owned.length, GOODS.size, "cabe a loja inteira");
+  const forged = `${Buffer.from('[99,99,"x",999,[],99]').toString("base64url")}.${pass.split(".")[1]}`;
   for (const [pid, p] of [["p2", pass], ["p1", forged], ["p1", "lixo"], ["p1", null], ["p1", "a.b.c"]]) assert.equal(readPass(pid, p), null);
+});
+
+test("quem jogou no tempo das gotas fica com os prêmios, e a sobra vira moedas", () => {
+  assert.deepEqual(modern({ wins: 2, games: 4, last: "x" }), { wins: 2, games: 4, last: "x", owned: ["festa", "laco", "cartola"], coins: 2, rev: 4 });
+  assert.deepEqual(modern({ wins: 0, games: 0, last: null }).coins, 0);
+  assert.equal(modern(null), null);
 });
 
 test("personalização inválida cai no padrão", () => {

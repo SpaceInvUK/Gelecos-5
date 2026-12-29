@@ -8,7 +8,7 @@ import { memoryStore } from "../lib/stores.mjs";
 
 const open = [];
 async function boot(store = memoryStore(), opts = {}) {
-  const rooms = new Rooms(store, { times: { wheel: 5, draft: 5, air: 0 }, ...opts });
+  const rooms = new Rooms(store, { times: { wheel: 5, intro: 0, draft: 5, air: 0 }, ...opts });
   const server = createGameServer(rooms).listen(0);
   await once(server, "listening");
   open.push(() => { rooms.shutdown(); server.closeAllConnections(); server.close(); });
@@ -127,8 +127,18 @@ test("a vitória vai para o perfil do vencedor, uma vez só, e volta ao entrar e
   const nums = (await b.state((s) => s.phase === "play")).players[0].tiles.map((t) => t.n);
   await a.act("declare", { nums });
   const mine = await a.until((m) => m.t === "me");
-  assert.deepEqual([mine.wins, mine.games], [1, 1]);
-  assert.equal((await b.until((m) => m.t === "me")).games, 1);
+  assert.deepEqual([mine.wins, mine.games, mine.coins, mine.gain], [1, 1, 3, { play: 1, win: 1, beat: 1 }]);
+  const loser = await b.until((m) => m.t === "me");
+  assert.deepEqual([loser.games, loser.coins, loser.gain], [1, 1, { play: 1, win: 0, beat: 0 }]);
+  // Compra pela loja: quem está na sala recebe a novidade e já pode vestir.
+  const shop = async (base, body) => { const res = await fetch(`${base.replace("ws:", "http:").replace("/ws", "/api/perfil")}`, { method: "POST", body: JSON.stringify(body) }); return [res.status, await res.json()]; };
+  assert.deepEqual(await shop(url, { profile: key("b"), buy: "festa" }), [409, { err: "noCoins" }]);
+  const bought = (await shop(url, { profile: key("a"), buy: "festa" }))[1];
+  assert.deepEqual([bought.coins, bought.owned], [0, ["festa"]]);
+  assert.deepEqual((await a.until((m) => m.t === "me" && m.owned.length)).owned, ["festa"]);
+  await a.act("look", { look: { avatar: 0, gear: ["festa", "skate"] } });
+  assert.deepEqual((await b.state((s) => s.players[0].look.gear.length)).players[0].look.gear, ["festa"]);
+  for (const bad of ["{", "null", '{"profile":"x"}']) assert.ok((await fetch(url.replace("ws:", "http:").replace("/ws", "/api/perfil"), { method: "POST", body: bad })).status >= 400);
   assert.ok(![...store.profiles.map.keys()].some((k) => k.includes(key("a"))), "a chave secreta não é guardada");
   const again = new Client(url, "outra");
   await again.send({ t: "create", name: "Ana", profile: key("a") });
@@ -137,8 +147,10 @@ test("a vitória vai para o perfil do vencedor, uma vez só, e volta ao entrar e
   // Servidor que perdeu a memória: o passe guardado no aparelho devolve o progresso, e só para o dono.
   const blank = await boot();
   const back = new Client(blank.url, "volta"), thief = new Client(blank.url, "ladrao");
-  await back.send({ t: "create", name: "Ana", profile: key("a"), pass: mine.pass });
-  assert.equal((await back.until((m) => m.t === "hello")).wins, 1);
+  await back.send({ t: "create", name: "Ana", profile: key("a"), pass: bought.pass });
+  const kept = await back.until((m) => m.t === "hello");
+  assert.deepEqual([kept.wins, kept.coins, kept.owned], [1, 0, ["festa"]]);
+  assert.deepEqual((await shop(blank.url, { profile: key("a"), pass: mine.pass }))[1].owned, ["festa"], "um passe velho não desfaz a compra");
   await thief.send({ t: "create", name: "X", profile: key("x"), pass: mine.pass });
   assert.equal((await thief.until((m) => m.t === "hello")).wins, 0);
 });
@@ -168,7 +180,7 @@ test("a lista mostra só salas públicas esperando gente, sem nomes", async () =
 });
 
 test("a preparação anda sozinha pela rede, com bots, e o relógio joga por quem dorme", async () => {
-  const { url } = await boot(memoryStore(), { botPace: 0.01, times: { wheel: 40, draft: 400, turn: 60, air: 0 } });
+  const { url } = await boot(memoryStore(), { botPace: 0.01, times: { wheel: 40, intro: 0, draft: 400, turn: 60, air: 0 } });
   const a = new Client(url, "ana");
   await a.send({ t: "create", name: "Ana" });
   await a.act("bots", { total: 4 });

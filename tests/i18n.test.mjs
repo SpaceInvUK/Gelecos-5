@@ -14,9 +14,9 @@ test("os três idiomas têm exatamente as mesmas frases", () => {
 
 test("todo texto usado na tela e todo erro do servidor têm tradução", async () => {
   const read = (f) => readFile(new URL(f, import.meta.url), "utf8");
-  const ui = (await read("../public/app.js")) + (await read("../public/jelly.js")) + (await read("../public/turn.js")) + (await read("../public/stats.js")) + (await read("../public/wheel.js"));
+  const ui = (await read("../public/app.js")) + (await read("../public/jelly.js")) + (await read("../public/turn.js")) + (await read("../public/stats.js")) + (await read("../public/wheel.js")) + (await read("../public/shop.js")) + (await read("../public/wake.js"));
   for (const [, key] of ui.matchAll(/\bT\.(\w+)/g)) assert.ok(key in LANGS.en, key);
-  const server = (await read("../lib/game.mjs")) + (await read("../lib/rooms.mjs"));
+  const server = (await read("../lib/game.mjs")) + (await read("../lib/rooms.mjs")) + (await read("../lib/wallet.mjs"));
   const keys = [...server.matchAll(/(?:fail|coded|GameError)\("([^"]+)"/g)].map((m) => m[1]);
   assert.ok(keys.length > 20);
   for (const key of [...keys, "server"]) assert.ok(key in LANGS.en.err, key);

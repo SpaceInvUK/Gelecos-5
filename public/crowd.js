@@ -156,6 +156,7 @@ export class Crowd {
       tall, wide: Math.min(1.42, 1 / Math.sqrt(tall)), lean: g.l + Math.sin(t * 2.3) * 0.16, phase: t * 2,
       turn: g.turn * (look ? 0.4 : 1) + dx * 0.55 + (g.spin && g.state === "air" ? g.spin * Math.min(1, g.flown / g.air) * Math.PI * 2 : 0),
       goo: [g.goo, t * 9, g.sag, 0.008], // o último é o "motorzinho", sempre ligado
+      gaze: Math.abs(dx) > 0.1 ? 0 : [0, -1, 0, 1, 0, 0, 1, -1][Math.floor(t * 0.85) % 8], // sem ninguém por perto, olha em volta
       blink: (t * 0.29) % 1 > 0.965 ? 0.1 : 1,
     };
   }

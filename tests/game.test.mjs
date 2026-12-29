@@ -126,7 +126,7 @@ test("a partida chega ao fim da reserva sem travar", () => {
 test("preparação: roleta, 5 do meio, 5 de cada pessoa e roleta", () => {
   const room = newRoom("TEST", 0), ps = ["a", "b", "c"].map((t) => addPlayer(room, t, t)), at = (now) => ({ ...ctx, now });
   go(room, ps[0], "start", {}, at(1000));
-  assert.deepEqual([room.phase, room.step, room.due], ["pick", "wheel1", 1000 + TIMES.wheel]);
+  assert.deepEqual([room.phase, room.step, room.due], ["pick", "wheel1", 1000 + TIMES.wheel + TIMES.intro]);
   assert.throws(() => go(room, ps[0], "choose", { color: 0 }), /notNow/);
   assert.equal(expire(room, { now: 1000 }), false);
   expire(room, { now: 10_000 });

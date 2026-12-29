@@ -1,7 +1,7 @@
 // Roleta em tela cheia. O servidor diz quem sai e quando acaba; cada aparelho gira até o mesmo ponto, na mesma hora.
 import { T } from "./i18n.js";
 import { face, jelly } from "./jelly.js";
-import { cheer, tick, tune } from "./sound.js";
+import { cheer, sfx, tick, voice } from "./sound.js";
 
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const FILL = ["#ffe169", "#ffa8d2", "#79cdf8", "#7be08f"];
@@ -39,7 +39,7 @@ export class Wheel {
       disc.style.transform = `rotate(${end}deg)`;
       this.root.classList.add("done");
       this.root.querySelector(".hail").innerHTML = `${jelly(winner.look.avatar, 0, { gear: winner.look.gear, cls: "party", label: "" })}<p>${result}</p>`;
-      if (left > 600) { tune("reveal"); cheer(); }
+      if (left > 600) { sfx("reveal"); cheer(); voice(winner.look.avatar, "show", 0.14, 0.45); }
     };
     // Quem chegou atrasado entra no meio do giro, junto com os outros.
     const stopAt = performance.now() + left - AFTER, length = Math.max(1, spin.ms - AFTER - LEAD), from = stopAt - length;
