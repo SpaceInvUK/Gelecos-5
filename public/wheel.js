@@ -1,9 +1,9 @@
 // Roleta em tela cheia. O servidor diz quem sai e quando acaba; cada aparelho gira até o mesmo ponto, na mesma hora.
 import { T } from "./i18n.js";
+import { calm } from "./motion.js";
 import { face, jelly } from "./jelly.js";
 import { cheer, sfx, tick, voice } from "./sound.js";
 
-const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const FILL = ["#ffe169", "#ffa8d2", "#79cdf8", "#7be08f"];
 const LEAD = 500, AFTER = 2100; // entrada da roleta, e festa depois que ela para
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);

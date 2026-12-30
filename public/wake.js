@@ -30,7 +30,7 @@ export class Wake {
     clearInterval(this.timer);
     this.timer = 0;
     this.root.className = "bye";
-    this.app.inert = false;
+    this.app.inert = Boolean(document.querySelector("#start:not([hidden]):not(.bye)")); // a abertura ainda cobre o jogo?
     document.body.classList.remove("napping");
     await wait(280);
     this.root.hidden = true;

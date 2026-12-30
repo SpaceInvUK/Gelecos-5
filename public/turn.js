@@ -5,9 +5,9 @@
 import { Crowd, elapsed } from "./crowd.js";
 import { T } from "./i18n.js";
 import { colorOf, dotsOf, jelly } from "./jelly.js";
+import { buzz, calm } from "./motion.js";
 import { cheer, sfx, voice } from "./sound.js";
 
-const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const ease = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 const clamp = (t) => Math.min(1, Math.max(0, t));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -190,7 +190,7 @@ export class TurnScreen {
     const star = g ?? this.crowd.list.find((k) => k.c === c && !k.gone && !k.fly), slot = this.root.querySelector(`.slot.c${c}`);
     this.asked.add(c);
     sfx("choose"); voice(c, "pick", 0.14);
-    navigator.vibrate?.(15);
+    buzz(15);
     for (const k of this.crowd.list) if (k.c === c && k !== star) this.crowd.drop(k);
     if (star) this.crowd.send(star, () => { const r = slot.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.bottom - 4, w: r.width * 0.86 }; }, () => voice(c, "land", 0.08));
     return true;
@@ -353,7 +353,7 @@ export class TurnScreen {
     const s = this.show, t = now - s.start, a = ease(clamp(t / SPIN)), f = ease(clamp((t - SPIN - HOLD) / FLY)), land = Math.max(0, t - SPIN) / 1000;
     const wide = Math.min(innerWidth * 0.8, innerHeight * 0.6, 460), mid = { x: (innerWidth - wide) / 2, y: innerHeight * 0.5 - wide * 0.55, w: wide };
     if (t >= SPIN * 0.75 && s.stage < 1) { s.stage = 1; sfx("reveal"); voice(s.star.c, "show", 0.17, 0.42); }
-    if (t >= SPIN && s.stage < 2) { s.stage = 2; this.crowd.cheer(); cheer(); navigator.vibrate?.(25); }
+    if (t >= SPIN && s.stage < 2) { s.stage = 2; this.crowd.cheer(); cheer(); buzz(25); }
     if (t >= SPIN + HOLD && s.stage < 3 && !calm.matches) { s.stage = 3; this._shrink(s.target); }
     const end = (f && s.target()) || mid;
     const box = f ? { x: lerp(mid.x, end.x, f), y: lerp(mid.y, end.y, f) - Math.sin(f * Math.PI) * 60, w: lerp(mid.w, end.w, f) }

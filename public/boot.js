@@ -11,6 +11,7 @@
     if (said || window.gelecosOk || !app) return;
     said = true;
     document.getElementById("wake").hidden = true;
+    document.getElementById("start").hidden = true;
     var lang = (navigator.language || "en").slice(0, 2);
     var text = {
       pt: ["Os gelecos escorregaram e não abriram.", "Tente de novo. Se continuar, atualize o navegador ou abra no Chrome.", "Tentar de novo"],

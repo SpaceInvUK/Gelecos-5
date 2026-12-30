@@ -1,8 +1,8 @@
 // Guarda uma cópia do jogo no aparelho. Com o servidor acordado, tudo vem dele, sempre na versão mais nova;
 // com ele dormindo (ou sem internet), o jogo abre da cópia na hora e mostra a tela "ligando o servidor".
 // A cópia é trocada inteira, de uma vez: nunca mistura arquivos de versões diferentes.
-const FILES = ["./", "app.js", "boot.js", "crowd.js", "deduce.js", "gear.js", "gel3d.js", "i18n.js", "jelly.js", "shop.js", "sound.js", "stats.js", "sync.js", "turn.js", "voices.js", "wake.js", "wheel.js",
-  "vendor/qrcode.js", "style.css", "favicon.svg", "fonts/baloo2.woff2", "fonts/titan-one.woff2", ...[0, 1, 2, 3, 4].map((c) => `img/geleco${c}.webp`),
+const FILES = ["./", "app.js", "boot.js", "crowd.js", "deduce.js", "gear.js", "gel3d.js", "i18n.js", "jelly.js", "motion.js", "shop.js", "sound.js", "start.js", "stats.js", "sync.js", "turn.js", "voices.js", "wake.js", "wheel.js",
+  "vendor/qrcode.js", "style.css", "favicon.svg", "fonts/baloo2.woff2", "fonts/titan-one.woff2", ...[0, 1, 2, 3, 4].map((c) => `img/geleco${c}.webp`), "img/abertura.webp",
   ...["diamantes", "disco", "gibi", "glitter", "grafite", "holo", "neon", "noite", "ouro", "respingos"].map((f) => `img/fundos/${f}.svg`)];
 const PRE = "gelecos-", DONE = "copia-pronta", PATIENCE = 2000;
 const asleep = new Set(); // páginas abertas a partir da cópia

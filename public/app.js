@@ -2,9 +2,11 @@ import { LANGS, LANG_NAMES, NAME, T, detect, use } from "./i18n.js";
 import { candidates } from "./deduce.js";
 import { GOODS, ITEMS, WALLS, cleanLook } from "./gear.js";
 import { MOODS, brief, colorOf, dotsOf, guest, jelly, verdict, word } from "./jelly.js";
+import { buzz, calm, setBuzz, setCalm } from "./motion.js";
 import { endStats, results } from "./stats.js";
 import { coin, haul, purse, shopPage, videoRow } from "./shop.js";
 import { scribble, setMuted, setVolume, sfx, tock, voice } from "./sound.js";
+import { Start } from "./start.js";
 import { merge } from "./sync.js";
 import { TurnScreen, simple } from "./turn.js";
 import { Wake } from "./wake.js";
@@ -83,8 +85,8 @@ setVolume(volume / 100);
 const turn = new TurnScreen($("#turn"), app, pickFromCrowd), wheel = new Wheel($("#wheel"), app);
 const power = new Wake($("#wake"), app, awake, () => !wanted || Boolean(S));
 let dueAt = 0;            // fim do prazo atual, no relógio deste aparelho
-let screen = store.get("nome") ? "salas" : "perfil"; // antes de entrar numa sala: perfil, depois lista de salas
-let asPublic = store.get("publica") ?? false;
+let screen = "inicio";    // antes de entrar numa sala: inicio, salas ou perfil
+const start = new Start($("#start"));
 let gain = null;          // moedas desta partida: { play, win, beat }
 let openRooms = null;     // lista de salas públicas
 
@@ -254,7 +256,7 @@ function goHome() {
   pick = null;
   code = "";
   openRooms = null;
-  screen = exiting ? "perfil" : "salas";
+  screen = "inicio";
   exiting = orphan = false; later = null;
   if (dlg.open) dlg.close();
   turn.close(true);
@@ -330,7 +332,7 @@ function update(next) {
   shownLog = S.log.at(-1)?.id ?? 0;
   if (myTurn() && !(before && before.turnId === S.me && before.phase === "play")) {
     sfx("turn"); voice(look.avatar, "yes", 0.1, 0.45);
-    navigator.vibrate?.(90);
+    buzz(90);
   }
   setTitle();
   // Votação: a pergunta abre para quem ainda disputa, e some quando a mesa decide.
@@ -450,8 +452,8 @@ function clock() {
   // Na dica o aviso começa antes: 15 segundos dão para decidir.
   const rush = S?.phase === "play" && left >= 0 && left <= (S.step === "ask" ? Math.min(15, max / 4) : 5);
   $("#strip")?.classList.toggle("rush", rush);
-  if (rush && mine && S.step === "ask" && left === 15) { sfx("late"); navigator.vibrate?.([40, 60, 40]); }
-  if (mine && left > 0 && left <= 5) { tock(left); if (left === 5) navigator.vibrate?.(40); }
+  if (rush && mine && S.step === "ask" && left === 15) { sfx("late"); buzz([40, 60, 40]); }
+  if (mine && left > 0 && left <= 5) { tock(left); if (left === 5) buzz(40); }
 }
 setInterval(clock, 200);
 
@@ -466,7 +468,7 @@ async function land(n) {
   if (S?.phase === "play") render();
 }
 
-const show = (sel) => $(sel)?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+const show = (sel) => $(sel)?.scrollIntoView({ block: "center", behavior: calm.matches ? "auto" : "smooth" });
 
 function announce(e) {
   const mine = e.p === S.me;
@@ -551,7 +553,8 @@ function frame(kind, html) {
 }
 
 function render() {
-  if (!S) return screen === "salas" && code.length !== 4 ? renderRooms() : renderProfile();
+  if (start.isOpen) start.paint(gearBtn());
+  if (!S) return code.length === 4 || (!store.get("nome") && screen !== "perfil") ? renderWelcome() : ({ salas: renderRooms, perfil: renderProfile }[screen] ?? renderPlay)();
   if (S.phase === "lobby") return renderLobby();
   renderGame();
 }
@@ -572,43 +575,65 @@ const rookieSwitch = () => {
 const shopBar = () => `<button type="button" class="prize" data-do="shop">${coin()}<span><b>${T.coins(stats.coins)}</b><small>${T.howEarn}</small></span><em>${T.shop}</em></button>`;
 const banner = (tag, inner = "") => `<${tag} class="banner w-${look.wall} ${GOODS.get(look.wall)?.bling ? "bling" : ""}"><span class="hero">${jelly(look.avatar, 0, { gear: look.gear, label: "" })}</span><span class="plate"><b id="plate">${esc(store.get("nome") ?? "") || "…"}</b><small>${T.record(stats.wins, stats.games)}</small></span>${inner}</${tag}>`;
 const gearBtn = () => `<button type="button" class="icon lines" data-do="settings" aria-label="${T.settings}" title="${T.settings}"><i></i><i></i><i></i></button>`;
-const shopBtn = () => `<button type="button" class="btn small sun" data-do="shop" aria-label="${T.openShop}. ${T.coins(stats.coins)}">${T.shop}<span class="mine">${coin()}${stats.coins}</span></button>`;
-const homeBar = (editing) => `<header class="bar"><span id="toShop"></span>${editing ? "" : `<button type="button" class="btn small alt" data-do="profile">${T.edit}</button>`}<span class="sp"></span>${gearBtn()}</header>`;
 
-function renderProfile() {
+const NAV = {
+  inicio: ["tabPlay", "tabto", '<path d="M8 5.200c0-1 1.100-1.600 2-1l9.500 6.800c.7.500.7 1.500 0 2L10 19.800c-.9.600-2 0-2-1z"/>'],
+  salas: ["tabRooms", "tabto", '<circle cx="12" cy="12" r="9"/><path d="M3.500 12h17M12 3c-5 5.500-5 12.500 0 18M12 3c5 5.500 5 12.500 0 18" fill="none" stroke="#fff" stroke-width="1.700"/>'],
+  perfil: ["tabMe", "tabto", '<path d="M4 21c0-10 1-17 8-17s8 7 8 17q-2-1.800-4 0-2-1.800-4 0-2-1.800-4 0-2-1.800-4 0z"/><g fill="#fff"><circle cx="9" cy="11.500" r="2"/><circle cx="15" cy="11.500" r="2"/></g>'],
+  loja: ["shop", "shop", '<path d="M4.500 9h15l1 10.500c.1 1-.6 1.500-1.500 1.500H5c-.9 0-1.600-.5-1.500-1.500z"/><path d="M8 11V7.500a4 4 0 0 1 8 0V11" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/>'],
+};
+const nav = () => `<nav class="nav">${Object.entries(NAV).map(([k, [text, act, icon]]) => `<button type="button" data-do="${act}" data-to="${k}" ${screen === k ? 'aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">${icon}</svg><span>${T[text]}</span></button>`).join("")}</nav>`;
+const homeBar = () => `<header class="bar"><span id="who"></span><span class="sp"></span><span class="mypurse"></span>${gearBtn()}</header>`;
+/** O topo das telas fora das salas: quem eu sou (leva ao perfil) e o saldo (leva à loja). */
+function putBar() {
+  put("#who", `<button type="button" class="whobtn" data-do="tabto" data-to="perfil" aria-label="${T.tabMe}">${portrait(look)}<b>${esc(store.get("nome"))}</b></button>`);
+  put(".mypurse", purseBtn());
+}
+const avatars = () => `<div class="avatars" role="radiogroup" aria-label="${T.chooseAvatar}">${[0, 1, 2, 3, 4].map((c) => `<button type="button" role="radio" data-do="avatar" data-c="${c}" aria-checked="${look.avatar === c}" aria-label="${T.colors[c]}">${jelly(c, 0, { gear: look.gear })}</button>`).join("")}</div>`;
+const nameField = () => `<label for="nome">${T.yourName}</label><input id="nome" maxlength="14" autocomplete="nickname" enterkeyhint="go" required placeholder="${T.namePh}" value="${esc(store.get("nome") ?? "")}">`;
+
+/** Primeira visita, ou chegada por convite: só o geleco e o nome. O resto se descobre depois. */
+function renderWelcome() {
   const invited = code.length === 4;
-  frame(`perfil${invited}`, `<section class="home">${homeBar(true)}${brand()}<p class="lead">${T.lead}</p>
-    <form id="form" class="split" data-kind="perfil">
-      <div class="card"><div id="banner"></div>
-        <label for="nome">${T.yourName}</label>
-        <input id="nome" maxlength="14" autocomplete="nickname" enterkeyhint="go" required placeholder="${T.namePh}" value="${esc(store.get("nome") ?? "")}">
-        <span class="label">${T.chooseAvatar}</span><div id="avatars"></div>
-        <span class="label">${T.wallTitle}</span><div id="walls"></div><p class="hint">${T.wallInfo}</p>
-        ${rookieSwitch()}</div>
-      <div class="card"><span class="label">${T.myGear}</span><div id="gear"></div><div id="prize"></div></div>
-      <div class="ready"><button class="btn big">${invited ? T.enterRoom(code) : T.toRooms}</button>
-      ${invited ? `<button type="button" class="link" data-do="nocode">${T.openRooms}</button>` : ""}</div><p class="hint terms">${T.agree((t) => `<a href="privacidade.html#${lang()}" target="_blank" rel="noopener">${t}</a>`)}</p>
-    </form></section>`);
-  put("#banner", banner("div")); put("#toShop", shopBtn());
-  put("#avatars", `<div class="avatars" role="radiogroup" aria-label="${T.chooseAvatar}">${[0, 1, 2, 3, 4].map((c) => `<button type="button" role="radio" data-do="avatar" data-c="${c}" aria-checked="${look.avatar === c}" aria-label="${T.colors[c]}">${jelly(c, 0, { gear: look.gear })}</button>`).join("")}</div>`);
-  const mine = ITEMS.filter((item) => stats.owned.includes(item.id));
-  put("#walls", `<div class="walls" role="radiogroup" aria-label="${T.wallTitle}">${WALLS.filter((w) => !w.price || stats.owned.includes(w.id)).map((w) => `<button type="button" role="radio" class="wall w-${w.id}" data-do="wall" data-w="${w.id}" aria-checked="${look.wall === w.id}" aria-label="${w.name[lang()]}" title="${w.name[lang()]}"></button>`).join("")}<button type="button" class="wall more" data-do="shop" data-tab="wall" aria-label="${T.openShop}: ${T.wallTab}">${coin()}<b>+</b></button></div>`);
-  put("#prize", shopBar());
-  put("#gear", mine.length ? `<div class="gear">${mine.map((item) => `<button type="button" data-do="equip" data-id="${item.id}" aria-pressed="${look.gear.includes(item.id)}">${jelly(item.c, 0, { gear: [item.id], label: "" })}<b>${item.name[lang()]}</b></button>`).join("")}</div>` : `<p class="hint">${T.noGear}</p>`);
+  frame(`oi${invited}`, `<section class="home hi"><header class="bar"><span class="sp"></span>${gearBtn()}</header>${brand()}
+    <form id="form" class="card" data-kind="perfil"><h2>${T.chooseAvatar}</h2><div id="avatars"></div>${nameField()}
+      <button class="btn big">${invited ? T.enterRoom(code) : T.letsGo}</button>${invited ? `<button type="button" class="link" data-do="nocode">${T.goHome}</button>` : ""}</form>
+    <p class="hint terms">${T.agree((t) => `<a href="privacidade.html#${lang()}" target="_blank" rel="noopener">${t}</a>`)}</p></section>`);
+  put("#avatars", avatars());
 }
 
+/** Início: o meu geleco e o que dá para jogar. */
+function renderPlay() {
+  frame("inicio", `<section class="home main">${homeBar()}${brand()}<div id="stage"></div>
+    <div class="acts"><button class="btn big sun" data-do="create">${T.withFriends}</button><button class="btn big alt" data-do="train">${T.train}<small>${T.trainSub}</small></button>
+      <div class="pair"><button class="btn small" data-do="code">${T.haveCode}</button><button class="btn small" data-do="tutorial">${T.how}</button></div></div></section>${nav()}`);
+  putBar();
+  put("#stage", banner("div"));
+}
+const openCode = () => open("codigo", `<h2>${T.haveCode}</h2><form id="form" data-kind="codigo"><input id="codigo" class="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" aria-label="${T.roomCode}"><button class="btn big">${T.join}</button></form>${closeBtn()}`);
+
 function renderRooms() {
-  frame("salas", `<section class="home rooms">${homeBar()}${brand()}
-    <div class="hall"><div class="side"><div id="banner"></div></div>
-    <div class="card play"><h2>${T.newRoom}</h2><div id="kinds"></div><button class="btn big sun" data-do="create">${T.create}</button><button class="btn alt" data-do="train">${T.train}<small>${T.trainSub}</small></button>
-      <form id="form" data-kind="codigo"><label for="codigo">${T.haveCode}</label><div class="row"><input id="codigo" class="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" aria-label="${T.roomCode}"><button class="btn">${T.join}</button></div></form></div>
-    <div class="card open"><h2>${T.openRooms}</h2><div id="list" aria-live="polite"></div></div></div></section>`);
-  put("#banner", banner("div")); put("#toShop", shopBtn());
-  put("#kinds", `<div class="kinds" role="radiogroup" aria-label="${T.newRoom}">${[[false, T.isPrivate, T.privateInfo, "🔒"], [true, T.isPublic, T.publicInfo, "🌍"]].map(([open, title, info, icon]) => `<button type="button" role="radio" data-do="kind" data-open="${open}" aria-checked="${asPublic === open}"><b><span aria-hidden="true">${icon}</span> ${title}</b><small>${info}</small></button>`).join("")}</div>`);
+  frame("salas", `<section class="home rooms">${homeBar()}<div class="card"><h2>${T.openRooms}</h2><div id="list" aria-live="polite"></div>
+    <button class="btn big sun" data-do="create" data-open="1">${T.newPublic}</button><p class="hint">${T.publicInfo}</p></div></section>${nav()}`);
+  putBar();
   put("#list", openRooms === null ? `<p class="hint">${T.looking}</p>` : openRooms.length ? openRooms.map((r) => {
     const from = r.code.charCodeAt(0) + r.code.charCodeAt(1);
     return `<button class="roomcard" data-do="joinroom" data-code="${r.code}" aria-label="${T.seats(r.n)}. ${T.jump}"><span class="crew">${[0, 1, 2, 3].map((i) => `<span class="${i < r.n ? "" : "free"}">${jelly((from + i) % 5, 0, { label: "" })}</span>`).join("")}</span><strong>${r.n}/4</strong><em>${T.jump}</em></button>`;
   }).join("") : `<p class="hint none">${T.noRooms}</p>`);
+}
+
+let part = "eu"; // aba do perfil: quem sou, roupas ou fundo
+function renderProfile() {
+  frame("perfil", `<section class="home me">${homeBar()}<div id="stage"></div><div class="card"><div id="parts"></div><div id="part"></div></div></section>${nav()}`);
+  putBar();
+  put("#stage", banner("div"));
+  put("#parts", `<div class="seg tabs" role="group" aria-label="${T.tabMe}">${[["eu", T.partMe], ["roupa", T.gearTab], ["fundo", T.wallTab]].map(([k, t]) => `<button type="button" data-do="part" data-v="${k}" aria-pressed="${part === k}">${t}</button>`).join("")}</div>`);
+  const mine = ITEMS.filter((item) => stats.owned.includes(item.id));
+  if (part === "eu") {
+    if (!$("#part #nome")) { $("#part")._html = ""; put("#part", `<form id="form" data-kind="nome">${nameField()}</form><div id="avatars"></div><div id="rook"></div>`); }
+    put("#avatars", avatars()); put("#rook", rookieSwitch());
+  } else if (part === "roupa") put("#part", (mine.length ? `<div class="gear">${mine.map((item) => `<button type="button" data-do="equip" data-id="${item.id}" aria-pressed="${look.gear.includes(item.id)}">${jelly(item.c, 0, { gear: [item.id], label: "" })}<b>${item.name[lang()]}</b></button>`).join("")}</div>` : `<p class="hint">${T.noGear}</p>`) + shopBar());
+  else put("#part", `<div class="walls" role="radiogroup" aria-label="${T.wallTitle}">${WALLS.filter((w) => !w.price || stats.owned.includes(w.id)).map((w) => `<button type="button" role="radio" class="wall w-${w.id}" data-do="wall" data-w="${w.id}" aria-checked="${look.wall === w.id}" aria-label="${w.name[lang()]}" title="${w.name[lang()]}"></button>`).join("")}<button type="button" class="wall more" data-do="shop" data-tab="wall" aria-label="${T.openShop}: ${T.wallTab}">${coin()}<b>+</b></button></div><p class="hint">${T.wallInfo}</p>`);
 }
 
 // A lista se atualiza sozinha enquanto a pessoa está olhando para ela.
@@ -1017,20 +1042,37 @@ function clockRows() {
   return `<label class="opt line"><b>${T.clocks}</b><input type="checkbox" role="switch" class="toggle" data-clocks ${c.off ? "" : "checked"} ${mine ? "" : "disabled"}></label>
     <p class="hint">${mine ? T.clocksWho : T.clocksHost}</p>${c.off ? "" : row("think", T.clockThinkLong) + row("turn", T.clockTurnLong) + row("clue", T.clockClueLong)}`;
 }
-/** Configurações: língua, som, volume e como se joga, num lugar só. */
+/** Configurações em três abas, para nunca mostrar tudo de uma vez. */
+const VERSION = "1.2";
+let setTab = "geral";
+const ICONS = { how: "💡", rules: "📖", ad: "🎬", lock: "🔒", bin: "🗑️" };
+const toggle = (key, on, title, info = "") => `<label class="opt line"><b>${title}${info ? `<small>${info}</small>` : ""}</b><input type="checkbox" role="switch" class="toggle" data-${key} ${on ? "checked" : ""}></label>`;
+const SETTINGS = {
+  geral: () => `<div class="opt"><b>${T.langLabel}</b>${langs()}</div>${toggle("sound", !muted, T.sound)}
+    <label class="opt"><b>${T.volume}</b><input type="range" min="0" max="100" step="5" value="${volume}" data-volume ${muted ? "disabled" : ""}></label>
+    <div class="menu"><button data-do="tutorial">${ICONS.how} ${T.how}</button><button data-do="rules">${ICONS.rules} ${T.rules}</button>${shell?.hasChoices?.() ? `<button data-do="adchoices">${ICONS.ad} ${T.adChoices}</button>` : ""}
+      <a href="privacidade.html#${lang()}" target="_blank" rel="noopener">${ICONS.lock} ${T.privacy}</a>${S ? "" : `<button data-do="erase">${ICONS.bin} ${T.erase}</button>`}</div>
+    <p class="hint version">${NAME} · ${T.version} ${VERSION}</p>`,
+  jogo: () => `${toggle("tips", !store.get("semdicas"), T.tips, T.tipsInfo)}
+    <div class="opt"><b>${T.desk}</b><div class="seg desks" role="group" aria-label="${T.desk}">${DESKS.map((k) => `<button data-do="desk" data-v="${k}" aria-pressed="${desk() === k}"><i class="mini ${k}" aria-hidden="true">${"<u></u>".repeat(5)}</i>${T.desks[k]}</button>`).join("")}</div></div>
+    ${clockRows()}${blockedRows()}`,
+  conforto: () => toggle("buzz", !store.get("semvibrar"), T.buzz, T.buzzInfo) + toggle("calm", store.get("calmo"), T.calm, T.calmInfo) + toggle("simple", simple.on, T.simple, T.simpleInfo),
+};
 function openSettings() {
   const at = dlg.open && dlg.dataset.kind === "ajustes" ? dlg.scrollTop : 0;
   open("ajustes", `<header class="till"><h2>${T.settings}</h2><button class="icon" data-do="close" aria-label="${T.close}" title="${T.close}">✕</button></header>
-    <div class="opt"><b>${T.langLabel}</b>${langs()}</div>
-    <label class="opt line"><b>${T.sound}</b><input type="checkbox" role="switch" class="toggle" data-sound ${muted ? "" : "checked"}></label>
-    <label class="opt"><b>${T.volume}</b><input type="range" min="0" max="100" step="5" value="${volume}" data-volume ${muted ? "disabled" : ""}></label>
-    <label class="opt line"><b>${T.tips}<small>${T.tipsInfo}</small></b><input type="checkbox" role="switch" class="toggle" data-tips ${store.get("semdicas") ? "" : "checked"}></label>
-    <div class="opt"><b>${T.desk}</b><div class="seg desks" role="group" aria-label="${T.desk}">${DESKS.map((k) => `<button data-do="desk" data-v="${k}" aria-pressed="${desk() === k}"><i class="mini ${k}" aria-hidden="true">${"<u></u>".repeat(5)}</i>${T.desks[k]}</button>`).join("")}</div></div>
-    ${clockRows()}
-    ${blockedRows()}
-    <div class="menu"><button data-do="tutorial">${T.how}</button><button data-do="rules">${T.rules}</button>${shell?.hasChoices?.() ? `<button data-do="adchoices">${T.adChoices}</button>` : ""}</div>
-    <p class="hint terms"><a href="privacidade.html#${lang()}" target="_blank" rel="noopener">${T.privacy}</a></p>`);
+    <div class="seg tabs" role="group" aria-label="${T.settings}">${Object.keys(SETTINGS).map((k) => `<button data-do="settab" data-v="${k}" aria-pressed="${setTab === k}">${T.setTabs[k]}</button>`).join("")}</div>${SETTINGS[setTab]()}`);
   dlg.scrollTop = at;
+}
+/** Apaga tudo o que o jogo sabe desta pessoa: no servidor, neste aparelho e na cópia do app. */
+async function eraseAll() {
+  try {
+    const res = await fetch("/api/perfil", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ profile: store.get("chave"), forget: true }) });
+    if (!res.ok) throw new Error();
+  } catch { return toast(T.noConn); }
+  for (const key of KEPT) shell?.keep(key, "");
+  try { for (const key of Object.keys(localStorage)) if (key.startsWith("gelecos:")) localStorage.removeItem(key); } catch { /* sem armazenamento */ }
+  location.href = location.pathname;
 }
 
 // ---------- convivência ----------
@@ -1131,7 +1173,7 @@ function payday() {
   const box = $("#coins");
   if (!box) return;
   put("#coins", haul(gain, stats.coins, videoSlot()));
-  if (!gain || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!gain || calm.matches) return;
   const rows = [...box.querySelectorAll(".earn")], shown = $(".purse b", box);
   let sum = stats.coins - rows.reduce((n, el) => n + Number(el.dataset.n), 0);
   shown.textContent = sum;
@@ -1191,7 +1233,7 @@ const DO = {
     if ($("#nome")) store.set("nome", $("#nome").value.trim());
     setLang(d.lang);
     render();
-    if (dlg.open) openSettings();
+    if (dlg.open && dlg.dataset.kind === "ajustes") openSettings();
   },
   clock: (d) => setClock({ [d.key]: Number(d.v) }),
   rules: openRules, settings: openSettings, people: openPeople, person: (d) => openPerson(Number(d.id)),
@@ -1216,13 +1258,27 @@ const DO = {
   nocode() {
     if (!keepName()) return;
     code = "";
-    screen = "salas";
     history.replaceState(null, "", location.pathname);
     render(); refreshRooms();
   },
-  profile() { screen = "perfil"; render(); scrollTo(0, 0); },
-  kind(d) { asPublic = d.open === "true"; store.set("publica", asPublic); render(); },
-  create() { if (!busy) enter({ t: "create", open: asPublic, name: store.get("nome"), token: newToken(), ...identity() }); },
+  /** O primeiro toque: quem já tem nome e veio por convite vai direto para a sala. */
+  go() {
+    if (start.root.classList.contains("bye")) return;
+    voice(0, "yes", 0.14, 0.1); voice(1, "hop", 0.1, 0.35);
+    start.close();
+    app.inert = Boolean($("#wake:not([hidden]):not(.bye)"));
+    if (code.length === 4 && store.get("nome") && !busy && !S) join(code);
+  },
+  tabto(d) {
+    if (screen === "perfil" && !keepName()) return;
+    screen = d.to; render(); scrollTo(0, 0);
+    if (screen === "salas") refreshRooms();
+  },
+  part(d) { if (part === "eu" && !keepName()) return; part = d.v; render(); },
+  code() { openCode(); $("#codigo").focus(); },
+  settab(d) { setTab = d.v; openSettings(); dlg.scrollTop = 0; },
+  erase: () => confirmBox(T.eraseSure, T.erase, eraseAll),
+  create(d) { if (!busy) enter({ t: "create", open: Boolean(d.open), name: store.get("nome"), token: newToken(), ...identity() }); },
   train() { if (busy) return; training = true; enter({ t: "create", open: false, name: store.get("nome"), token: newToken(), ...identity(), clock: { off: true }, mode: "mixed" }); },
   joinroom(d) { if (!busy) join(d.code); },
   guess(d) { openGuess(Number(d.i)); },
@@ -1318,9 +1374,9 @@ const DO = {
 /** Som de cada botão; `null` = a própria ação já tem o seu. O resto faz "blup". */
 const CLICK = {
   clock: "select", train: "start", start: "start", again: "start", create: "start", openturn: "start",
-  tile: "select", tocmp: "select", mode: "select", kind: "select", bots: "select", level: "select", desk: "select", shoptab: "select", lang: "select",
+  tile: "select", tocmp: "select", mode: "select", bots: "select", level: "select", desk: "select", shoptab: "select", lang: "select",
   pos: "ask", cmp: "ask", shout: "ask", claim: "ask",
-  menu: "slide", settings: "slide", people: "slide", person: "slide", rules: "slide", shop: "slide", history: "slide", invite: "slide", guess: "slide", declare: "slide", openvote: "slide", votenow: "ask", tutorial: "slide", tutnext: "slide", tutprev: "slide", close: "slide", profile: "slide", peek: "slide",
+  go: "start", tabto: "select", part: "select", settab: "select", code: "slide", erase: "slide", menu: "slide", settings: "slide", people: "slide", person: "slide", rules: "slide", shop: "slide", history: "slide", invite: "slide", guess: "slide", declare: "slide", openvote: "slide", votenow: "ask", tutorial: "slide", tutnext: "slide", tutprev: "slide", close: "slide", peek: "slide",
   cross: null, autocross: null, setguess: null, buy: null, poor: null, equip: null, wall: null, avatar: null, mute: null, reveal: null,
 };
 function pickFromCrowd(c, one) {
@@ -1350,6 +1406,9 @@ document.addEventListener("change", (e) => {
   }
   if ("sound" in e.target.dataset) { DO.mute(null, e.target.checked); $("[data-volume]", dlg).disabled = muted; }
   if ("tips" in e.target.dataset) { store.set("semdicas", !e.target.checked); if (S) render(); }
+  if ("buzz" in e.target.dataset) { store.set("semvibrar", !e.target.checked); setBuzz(e.target.checked); buzz(40); }
+  if ("calm" in e.target.dataset) { store.set("calmo", e.target.checked); setCalm(e.target.checked); }
+  if ("simple" in e.target.dataset) { simple.set(e.target.checked); toast(simple.on ? T.simpleNow : T.simpleGone); }
   if ("clocks" in e.target.dataset) setClock({ off: !e.target.checked });
   if ("volume" in e.target.dataset) { store.set("volume", volume); voice(look.avatar, "yes", 0.14); }
   if (e.target.id === "nomore") store.set("semtutorial", e.target.checked);
@@ -1362,7 +1421,7 @@ document.addEventListener("change", (e) => {
 document.addEventListener("input", (e) => { 
   if ("volume" in e.target.dataset) { volume = Number(e.target.value); setVolume(volume / 100); }
   if (e.target.id === "codigo") e.target.value = cleanCode(e.target.value);
-  if (e.target.id === "nome") { store.set("nome", e.target.value.trim()); $("#plate").textContent = e.target.value || "…"; }
+  if (e.target.id === "nome") { store.set("nome", e.target.value.trim()); for (const el of document.querySelectorAll("#plate, .whobtn b")) el.textContent = e.target.value || "…"; }
 });
 document.addEventListener("submit", (e) => {
   e.preventDefault();
@@ -1370,12 +1429,13 @@ document.addEventListener("submit", (e) => {
   if (e.target.dataset.kind === "perfil") {
     if (!keepName()) return;
     if (code.length === 4) return join(code);
-    screen = "salas";
-    render(); refreshRooms(); scrollTo(0, 0);
+    render(); scrollTo(0, 0);
     return;
   }
+  if (e.target.dataset.kind === "nome") { if (keepName()) $("#nome").blur(); return; }
   const typed = cleanCode($("#codigo").value);
   if (typed.length < 4) { toast(T.codeLen); return $("#codigo").focus(); }
+  dlg.close();
   join(typed);
 });
 
@@ -1386,8 +1446,8 @@ new MutationObserver(() => { seen.disconnect(); for (const el of document.queryS
 // Só alguns por vez, em vez de dezenas de animações constantes.
 const flick = (el, act, ms) => { el.classList.add(act); setTimeout(() => el.classList.remove(act), ms); };
 setInterval(() => {
-  if (document.hidden || (turn.isOpen && turn.live) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const root = !$("#wake").hidden ? $("#wake") : !$("#intro").hidden ? $("#intro") : dlg.open ? dlg : turn.isOpen ? $("#turn") : !$("#wheel").hidden ? $("#wheel") : app, all = root.querySelectorAll(".jelly");
+  if (document.hidden || (turn.isOpen && turn.live) || calm.matches) return;
+  const root = start.isOpen && !dlg.open ? $("#start") : !$("#wake").hidden ? $("#wake") : !$("#intro").hidden ? $("#intro") : dlg.open ? dlg : turn.isOpen ? $("#turn") : !$("#wheel").hidden ? $("#wheel") : app, all = root.querySelectorAll(".jelly");
   const weak = document.documentElement.classList.contains("leve");
   for (let left = Math.min(weak ? 2 : 5, Math.ceil(all.length / (weak ? 24 : 12))); left > 0; left--) {
     const one = all[Math.floor(Math.random() * all.length)];
@@ -1406,12 +1466,14 @@ window.gelecosBack = () => {
   if (dlg.open) dlg.close();
   else if (turn.isOpen) turn.close();
   else if (S) DO.leave();
-  else if (screen === "salas") DO.profile();
+  else if (!start.isOpen && screen !== "inicio" && store.get("nome")) DO.tabto({ to: "inicio" });
   else return false;
   return true;
 };
 
 // ================= início =================
+if (code || store.get("ultima")) { const back = code || store.get("ultima"); if (store.get(`sala:${back}`)) start.close(true); } // volta direto para a partida
+app.inert = start.isOpen;
 window.gelecosOk = true; // avisa o boot.js que o jogo abriu
 setLang(LANGS[store.get("idioma")] ? store.get("idioma") : detect());
 render();

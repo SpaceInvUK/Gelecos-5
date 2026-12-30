@@ -148,3 +148,14 @@ test("vídeo com prêmio: 1 moeda, 3 por dia, e pedido repetido não paga duas v
   assert.equal(video(w, 3, 101).coins, 4, "no dia seguinte, recomeça");
   assert.equal(credit(w, "m", { coins: 1 }).ads, w.ads);
 });
+
+test("apagar meus dados remove o perfil do servidor", async () => {
+  const { Rooms } = await import("../lib/rooms.mjs"), { memoryStore } = await import("../lib/stores.mjs");
+  const store = memoryStore(), rooms = new Rooms(store), profile = "a".repeat(40);
+  await rooms.shop({ profile, video: 3 });
+  assert.equal(store.profiles.map.size, 1);
+  assert.deepEqual(await rooms.shop({ profile, forget: true }), {});
+  assert.equal(store.profiles.map.size, 0);
+  assert.equal((await rooms.shop({ profile })).coins, 0);
+  rooms.stop?.();
+});

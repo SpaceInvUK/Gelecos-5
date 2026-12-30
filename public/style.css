@@ -52,7 +52,7 @@ button { cursor: pointer; touch-action: manipulation; }
 .link { background: none; border: 0; border-radius: 14px; padding: 8px 10px; min-height: 42px; color: var(--grape-d); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #b9a8ea; transition: transform .11s; }
 /* solto em cima do fundo colorido, o link vira uma pastilha branca */
 .home > .link, .ready .link { background: #ffffffe8; text-decoration: none; padding-inline: 18px; border: 3px solid var(--ink); border-radius: 99px; }
-.link:active, .pill:active, .icon:active, .avatars button:active, .walls button:active, .pursebtn:active, .prize:active, .gear button:active, .kinds button:active, .menu button:active, .seg button:active, .cell:active, .roomcard:active { transform: scale(.94); }
+.link:active, .pill:active, .icon:active, .avatars button:active, .walls button:active, .pursebtn:active, .prize:active, .gear button:active, .menu button:active, .seg button:active, .cell:active, .roomcard:active { transform: scale(.94); }
 .fun { font: 400 1em/.98 var(--fun); color: #fff; text-shadow: var(--toon); } .fun > span { display: inline-block; white-space: nowrap; } .fun b { font-weight: 400; display: inline-block; }
 .fun b:nth-child(5n+1) { color: #8df09b; } .fun b:nth-child(5n+2) { color: #ffb3da; transform: translateY(-3%) rotate(-3deg); } .fun b:nth-child(5n+3) { color: #8fdcff; } .fun b:nth-child(5n+4) { color: #ffe169; transform: rotate(3deg); } .fun b:nth-child(5n) { color: #ffab8f; }
 .word { font-weight: 800; font-size: 1.12em; } .word.c0 { color: #1c7a3a; } .word.c1 { color: #c22672; } .word.c2 { color: #1268a6; } .word.c3 { color: #c01f2f; } .word.c4 { color: #ab5200; }
@@ -153,9 +153,6 @@ dialog[data-kind=loja] { width: min(94vw, 680px); } .till { display: flex; gap: 
 .wall.more { background: #fff6cf; display: flex; align-items: center; justify-content: center; gap: 4px; font: 400 22px/1 var(--fun); border-style: dashed; border-color: var(--ink); }
 .haul { grid-template-columns: minmax(0, 1fr); background: linear-gradient(#fffbe6, #ffefb0); border: 3px solid var(--ink); border-radius: 22px; padding: 10px 14px; display: grid; gap: 5px; font-weight: 700; } .haul p { display: flex; align-items: center; gap: 8px; } .haul p > span:first-child { flex: 1; text-align: left; } .haul .earn b { font: 400 22px/1 var(--fun); color: #17783a; } .earn .coin { width: 28px; height: 28px; }
 .earn { animation: earn .5s cubic-bezier(.2, 1.5, .4, 1) both; } @keyframes earn { from { opacity: 0; transform: translateY(-26px) scale(1.15); } } .haul .total:not(:first-child) { border-top: 2px dashed #d9bb62; padding-top: 7px; }
-.kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.kinds button { transition: transform .11s; border: 3px solid var(--line); background: #fff; border-radius: 18px; padding: 10px 12px; text-align: left; line-height: 1.2; } .kinds b { display: block; font: 400 18px/1.25 var(--fun); margin-bottom: 2px; }
-.kinds [aria-checked=true] { border-color: var(--ink); background: #d9f4ff; box-shadow: inset 0 -4px 0 #9bdcf8; }
 #list { display: grid; gap: 8px; } .none { padding: 14px 0; font-size: 16px; }
 .roomcard { transition: transform .11s; border: 3px solid var(--ink); background: linear-gradient(#eafdec, #c4f2cc); border-radius: 18px; padding: 8px 12px; display: flex; align-items: center; gap: 10px; font-weight: 800; }
 .crew { display: grid; grid-template-columns: repeat(4, 34px); gap: 2px; } .crew .free { opacity: .22; filter: grayscale(1); }
@@ -495,7 +492,7 @@ dialog[data-kind=fim] { text-align: center; } dialog[data-kind=fim] .row { justi
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 @media (max-width: 430px) { #strip { gap: 0 8px; padding-inline: 8px; } #strip.mine b { font-size: 18px; } #strip .btn { padding-inline: 11px; } }
-@media (max-width: 370px) { .home .pursebtn { font-size: 14.5px; gap: 3px; padding-inline: 8px !important; } .kinds button { padding-inline: 9px; } .kinds b { font-size: 16px; } .home .bar .btn { font-size: 14.5px; padding-inline: 9px; white-space: nowrap; } .home .bar .mine { margin-left: 5px; } .home .bar .coin { width: 18px; height: 18px; } #strip .btn { font-size: 15px; } #strip.mine b { font-size: 16px; } #strip small { font-size: 12.5px; } .mine h3 { font-size: 17px; } }
+@media (max-width: 370px) { .home .pursebtn { font-size: 14.5px; gap: 3px; padding-inline: 8px !important; } .home .bar .btn { font-size: 14.5px; padding-inline: 9px; white-space: nowrap; } .home .bar .mine { margin-left: 5px; } .home .bar .coin { width: 18px; height: 18px; } #strip .btn { font-size: 15px; } #strip.mine b { font-size: 16px; } #strip small { font-size: 12.5px; } .mine h3 { font-size: 17px; } }
 /* celular pequeno deitado: a board inteira, com o botão, cabe na tela */
 @media (orientation: landscape) and (max-height: 400px) {
   .mine h3 { min-height: 25px; padding-block: 0; } .know { min-height: 22px; } #board .nums .cell { min-height: 28px; } .top { height: 30px; } .top .jelly { height: 30px; } .frame { border-width: 2.5px; }
@@ -659,3 +656,40 @@ dialog[data-kind=fim], dialog[data-kind=lugar] { overflow-x: hidden; }
 .blocked li { display: flex; align-items: center; justify-content: space-between; gap: 10px; overflow-wrap: anywhere; }
 /* vídeo com prêmio (só no app) */
 .video { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; margin: 8px 0; } .video .btn { display: inline-flex; align-items: center; gap: 8px; } .video .coin { width: 24px; height: 24px; flex: none; } .video small { font-weight: 700; }
+
+/* ---------- abertura ---------- */
+#start { --w: min(100vw, 72vh, 720px); position: fixed; inset: 0; z-index: 15; overflow: hidden; background: linear-gradient(#2dbdf5, #8fe3ff 62%, #d8f7ff); user-select: none; -webkit-user-select: none; }
+#start.bye { opacity: 0; transform: scale(1.06); transition: opacity .28s, transform .28s; pointer-events: none; }
+#start .name { position: absolute; left: 0; right: 0; top: 40px; bottom: calc(var(--w) * .985); display: grid; place-items: center; }
+#start .brand { font-size: min(18.2vw, 15vh, 128px); animation: logo 3.6s ease-in-out infinite; } @keyframes logo { 50% { transform: translateY(-5px) scale(1.025); } }
+.scene { position: absolute; bottom: 0; left: 50%; width: var(--w); height: calc(var(--w) * 1.196); margin-left: calc(var(--w) / -2); } .scene > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.gang { position: absolute; inset: 0; } .g { position: absolute; } .g .jelly { width: 100%; }
+/* os pés nunca saem do chão: o corpo balança e se estica, preso embaixo; a cada tanto, um pulinho curto */
+#start .g .bod { animation: wobble 2.3s linear calc(var(--i) * -.7s) infinite; } #start .g .hop { animation: bounce 5s linear calc(var(--i) * 1s + .6s) infinite; }
+@keyframes bounce { 0%, 14%, 100% { transform: none; } 3% { transform: scale(1.12, .84); } 6% { transform: translateY(-7%) scale(.94, 1.08); } 9% { transform: scale(1.1, .88); } 11.5% { transform: scale(.97, 1.04); } }
+.tapme { margin: 0; position: absolute; left: -20%; right: -20%; top: 80%; text-align: center; font: 400 clamp(25px, calc(var(--w) * .078), 46px)/1.1 var(--fun); color: #fff; text-shadow: var(--toon); animation: beat 1.5s ease-in-out infinite; } @keyframes beat { 50% { transform: scale(1.07); } }
+.tapall { position: absolute; inset: 0; width: 100%; border: 0; background: none; } .tapall:focus-visible { outline-offset: -8px; }
+#start .top { position: absolute; right: max(14px, env(safe-area-inset-right)); top: max(14px, env(safe-area-inset-top)); } #start .legal { position: absolute; right: 16px; bottom: max(8px, env(safe-area-inset-bottom)); } .legal a { display: inline-block; padding: 8px 4px; color: #fff; font-size: 15px; font-weight: 700; text-shadow: 0 1px 2px #0c4a2c, 0 0 4px #0c4a2c; }
+#start noscript { position: absolute; left: 10px; right: 10px; bottom: 60px; text-align: center; color: #fff; font-weight: 700; text-shadow: 0 1px 3px #000; }
+.cloud { position: absolute; width: 104px; height: 30px; border-radius: 30px; background: #fff; opacity: .92; animation: drift 26s ease-in-out infinite alternate; } .cloud::before, .cloud::after { content: ""; position: absolute; border-radius: 50%; background: inherit; } .cloud::before { width: 50px; height: 50px; left: 18px; bottom: 6px; } .cloud::after { width: 36px; height: 36px; left: 56px; bottom: 9px; }
+.cloud.a { left: 5%; top: 13%; } .cloud.b { right: 6%; top: 41%; animation-duration: 34s; animation-direction: alternate-reverse; } @keyframes drift { from { transform: translateX(-26px); } to { transform: translateX(34px); } }
+
+/* ---------- início, salas e perfil ---------- */
+.nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; justify-content: center; gap: 4px; padding: 6px 8px max(6px, env(safe-area-inset-bottom)); background: #fff; border-top: 3px solid var(--ink); }
+.nav button { flex: 1; min-width: 0; max-width: 150px; min-height: 54px; display: grid; justify-items: center; align-content: center; gap: 1px; border: 0; border-radius: 16px; background: none; color: #6d6190; font: 400 13.500px/1.1 var(--fun); transition: transform .11s; } .nav svg { width: 27px; height: 27px; } .nav [aria-current] { background: #ebe4ff; color: var(--grape); } .nav button:active, .whobtn:active { transform: scale(.94); }
+.main, .rooms, .me { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+.whobtn { display: flex; align-items: center; gap: 7px; max-width: min(44vw, 230px); min-height: 42px; padding: 2px 14px 2px 4px; border: 3px solid var(--ink); border-radius: 99px; background: #fff; box-shadow: inset 0 -3px 0 #ddd3f3; transition: transform .11s; } .whobtn b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 17px/1.3 var(--fun); }
+.main, .hi, .rooms, .me { max-width: 540px; } .main .banner { box-shadow: var(--lift); } .main .hero { width: 128px; } .main .plate b { font-size: 24px; } .main h1 { font-size: clamp(50px, 15.500vw, 84px); }
+.main { min-height: 100vh; min-height: 100dvh; align-content: space-evenly; } #app > .nav { animation: none; }
+.acts { display: grid; gap: 11px; } .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .pair .btn { min-height: 52px; }
+.me .tabs, dialog[data-kind=ajustes] .tabs { margin: 0; width: 100%; } .me .tabs button, dialog[data-kind=ajustes] .tabs button { flex: 1 1 auto; padding-inline: 5px; font-size: clamp(14px, 4vw, 17px); } .desks button { padding-inline: 5px !important; } .me .card, #part { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); } #part form { display: grid; gap: 4px; }
+.hi .card { gap: 12px; } .hi .card h2 { text-align: center; } .hi .link { justify-self: center; }
+.menu a { display: flex; align-items: center; border: 3px solid var(--ink); background: linear-gradient(#fff, #e3dbff); box-shadow: inset 0 -4px 0 #c6b8f2; border-radius: 18px; min-height: 54px; padding: 6px 16px 9px; color: inherit; text-decoration: none; font: 400 17px/1.15 var(--fun); } .version { text-align: center; }
+dialog[data-kind=codigo] form { display: grid; gap: 12px; } dialog[data-kind=codigo] .code { text-align: center; font-size: 30px; min-height: 62px; }
+@media (orientation: landscape) and (max-height: 559px) {
+  .main { max-width: 900px; grid-template: "b b" auto "h a" auto "s a" auto / minmax(0, 1fr) minmax(0, 1fr); padding-top: 6px; gap: 8px 14px; } .main h1 { font-size: min(7.4vw, 60px); padding: 0; } .main .banner { min-height: 0; } .main .hero { width: min(27vh, 104px); } .acts { gap: 7px; } .acts .btn.big { min-height: 52px; font-size: 20px; } .pair .btn { min-height: 46px; } .main > .bar { grid-area: b; } .main > .brand { grid-area: h; } .main > #stage { grid-area: s; } .main > .acts { grid-area: a; align-self: center; }
+  .rooms, .me, .hi { max-width: 640px; } .nav button { min-height: 40px; display: flex; align-items: center; justify-content: center; gap: 7px; } .main, .rooms, .me { padding-bottom: 66px; }
+  #start .name { top: 6px; } #start .brand { font-size: min(15vw, 19vh); }
+}
+/* a pessoa pediu menos movimento */
+.calm *, .calm *::before, .calm *::after { animation: none !important; transition: none !important; }
