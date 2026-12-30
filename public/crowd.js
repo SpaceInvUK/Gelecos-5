@@ -99,7 +99,7 @@ export class Crowd {
   _roam(g) {
     const { x, y, w, h } = this.area, far = this.w * (Math.random() < 0.3 ? 3.4 : 2), half = this.w / 2;
     let best = -Infinity, to = [g.x, g.y];
-    for (let k = 0; k < 10; k++) {
+    for (let k = 0; k < 20; k++) { // em telas pequenas metade cai fora; com poucos sorteios, uma cor tapa a outra
       const a = rand(0, Math.PI * 2), d = far * rand(0.45, 1), px = g.x + Math.cos(a) * d, py = g.y + Math.sin(a) * d * 0.85;
       if (px < x + half || px > x + w - half || py < y + this.w || py > y + h) continue; // para dentro da tela
       const good = this._free(g, px, py, this.w * 1.5) + rand(0, this.w * 0.2);

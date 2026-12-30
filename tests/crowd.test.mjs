@@ -40,21 +40,23 @@ test("andam livres pela tela, espalhados: sempre dá para escolher qualquer cor"
     crowd.fill(supply, area);
     const from = new Map(crowd.list.map((g) => [g, [g.x, g.y]])), gone = new Map(crowd.list.map((g) => [g, 0]));
     const lost = [0, 0, 0, 0, 0];
-    let buried = 0, looks = 0, holes = 0;
+    let covered = 0, buried = 0, looks = 0, holes = 0;
     for (let i = 0; i < 60 * 40; i++) {
       crowd.step(1 / 60, i / 60);
       for (const g of crowd.list) { const [x, y] = from.get(g); gone.set(g, Math.max(gone.get(g), Math.hypot(g.x - x, g.y - y))); }
-      if (i % 30) continue;
+      if (i % 6) continue; // 10 olhadas por segundo: um sumiço só conta se for contínuo
       looks++;
       // Visível = tocar no meio do corpo escolhe ele mesmo.
       const free = crowd.list.filter((g) => crowd.hit(g.x, g.y - g.z - crowd.w * 0.45) === g);
       const seen = new Set(free.map((g) => g.c));
-      for (let c = 0; c < 5; c++) { lost[c] = seen.has(c) ? 0 : lost[c] + 1; assert.ok(lost[c] < 4, `${name}: uma cor ficou coberta por 2 s`); }
+      for (let c = 0; c < 5; c++) { lost[c] = seen.has(c) ? 0 : lost[c] + 1; assert.ok(lost[c] < 15, `${name}: uma cor ficou coberta por 1,5 s`); }
+      covered += seen.size < 5;
       buried += 1 - free.length / n;
       let hole = 0;
       for (let px = 0; px <= 8; px++) for (let py = 0; py <= 8; py++) hole = Math.max(hole, Math.min(...crowd.list.map((g) => Math.hypot(g.x - area.x - (w * px) / 8, g.y - crowd.w / 2 - area.y - (h * py) / 8))));
       holes += hole;
     }
+    assert.ok(covered / looks < 0.25, `${name}: alguma cor coberta em ${(100 * covered / looks).toFixed(0)}% do tempo`);
     assert.ok(buried / looks < 0.14, `${name}: ${(100 * buried / looks).toFixed(1)}% escondidos`);
     if (n >= 23) assert.ok(holes / looks < Math.sqrt((w * h) / n) * 2, `${name}: buraco médio de ${(holes / looks).toFixed(0)} px`);
     const walked = [...gone.values()].sort((a, b) => a - b)[Math.floor(n / 4)];
