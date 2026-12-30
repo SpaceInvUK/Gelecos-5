@@ -27,3 +27,6 @@ Todo o resto (localização, contatos, fotos, finanças, saúde, mensagens): **n
 - Apostas ou jogos de azar: **não**. As moedas não se compram nem viram dinheiro.
 - As pessoas interagem entre si? **Sim**: jogam juntas e veem o nome umas das outras. Não há conversa por texto, voz nem envio de fotos.
 - Há denúncia e bloqueio? **Sim**. Mostra a localização? **Não**. Compras digitais? **Não**.
+
+## Imagens
+`icone-512.png`, `destaque-1024x500.png` e as seis capturas de celular (1080 x 1920) de cada idioma em `capturas/`.
