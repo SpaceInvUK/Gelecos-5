@@ -311,7 +311,7 @@ input.code::placeholder { color: #a99fc2; font-weight: 600; }
 .lines { display: inline-grid !important; align-content: center; justify-items: center; gap: 4px; } .lines i { width: 20px; height: 3.5px; border-radius: 9px; background: currentColor; }
 .home .bar .btn { width: auto; min-height: 44px; } .home .bar .mine { display: inline-flex; align-items: center; gap: 3px; margin-left: 8px; } .home .bar .coin { width: 22px; height: 22px; }
 .opt { display: grid; gap: 8px; } .opt .seg button { min-height: 42px; } .opt .seg button:disabled { opacity: .5; } .opt small { display: block; font: 500 14px/1.2 "Baloo 2", sans-serif; } .opt + .hint { margin-top: -10px; } .clocks { font-size: 14.5px; color: #fff; text-shadow: 0 1px 2px #2a1c4a, 0 0 5px #2a1c4a; } .play .btn small { display: block; }
-.opt.line { display: flex; justify-content: space-between; align-items: center; margin: 0; } .opt > b { font: 400 18px/1.1 var(--fun); } .opt .langs { justify-content: flex-start; }
+.opt.line { display: flex; justify-content: space-between; align-items: center; margin: 0; } .opt > b { font: 400 18px/1.1 var(--fun); } .opt .langs { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); }
 .opt input[type=range] { width: 100%; min-height: 44px; padding: 0; border: 0; background: none; accent-color: var(--grape); } .opt input:disabled { opacity: .4; }
 .toggle { appearance: none; -webkit-appearance: none; position: relative; width: 66px !important; height: 38px; min-height: 0 !important; padding: 0 !important; border: 3px solid var(--ink) !important; border-radius: 99px !important; background: #d9d0ef !important; flex: none; } .toggle::after { content: ""; position: absolute; left: 2px; top: 2px; width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 3px solid var(--ink); box-sizing: border-box; transition: transform .16s; } .toggle:checked { background: #6fd94a !important; } .toggle:checked::after { transform: translateX(28px); }
 dialog[data-kind=pronto] { text-align: center; } dialog[data-kind=pronto] .row { justify-content: center; }
@@ -649,3 +649,11 @@ dialog[data-kind=fim], dialog[data-kind=lugar] { overflow-x: hidden; }
 @media (max-width: 480px) { .endrow { gap: 6px; flex-wrap: nowrap; } .endrow .btn { padding-inline: 9px; font-size: 14.5px; min-width: 0; } }
 @media (max-width: 345px) { .endrow .btn { padding-inline: 6px; font-size: 12.5px; } }
 .endrow .btn.exit { flex: none; }
+
+/* Denunciar, bloquear e a política */
+.terms { grid-column: 1 / -1; justify-self: center; max-width: 420px; margin: 6px 0 0; padding: 6px 16px; border-radius: 16px; background: #ffffffe0; text-align: center; }
+.terms a { color: inherit; text-decoration: underline; }
+.menu .crewbtn { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.menu .crewbtn .jelly { width: 34px; height: auto; flex: none; }
+.blocked { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; width: 100%; }
+.blocked li { display: flex; align-items: center; justify-content: space-between; gap: 10px; overflow-wrap: anywhere; }

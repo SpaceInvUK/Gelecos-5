@@ -21,7 +21,7 @@ async function page(e) {
   const old = await kept("./");
   if (!old) return fetch(e.request);
   // A hospedagem mostra uma página própria enquanto liga: só vale a resposta que é mesmo o jogo.
-  const live = fetch(e.request).then(async (r) => (r.ok && (await r.clone().text()).includes("boot.js") ? r : null)).catch(() => null);
+  const live = fetch(e.request).then(async (r) => (r.type === "opaqueredirect" ? r : r.ok && (await r.clone().text()).includes("boot.js") ? r : null)).catch(() => null);
   const res = await Promise.race([live, new Promise((ok) => setTimeout(ok, PATIENCE))]);
   if (res) return res;
   asleep.add(e.resultingClientId);
@@ -43,6 +43,7 @@ async function file(e) {
 addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/api/") || url.pathname === "/ws" || url.pathname.endsWith("/sw.js")) return;
+  if (e.request.mode === "navigate" && !["/", "/index.html"].includes(url.pathname)) return; // a página de privacidade vem sempre do servidor
   e.respondWith(e.request.mode === "navigate" ? page(e) : file(e));
 });
 

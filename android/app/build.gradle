@@ -1,0 +1,44 @@
+plugins { id "com.android.application" }
+
+def config = new Properties()
+rootProject.file("gelecos.properties").withInputStream { config.load(it) }
+if (project.hasProperty("site")) config.site = project.property("site") // só para testar com outro servidor
+// Chave de envio: caminho em -Pchave=/pasta/chave.properties. Nunca vai para o repositório.
+def key = new Properties()
+if (project.hasProperty("chave")) file(project.property("chave")).withInputStream { key.load(it) }
+def host = new URI(config.site).host
+
+android {
+    namespace "com.gelecos.app"
+    compileSdk 36
+    defaultConfig {
+        applicationId "com.gelecos.app"
+        minSdk 24
+        targetSdk 36
+        versionCode config.versionCode as int
+        versionName config.versionName
+        buildConfigField "String", "SITE", "\"${config.site}\""
+        manifestPlaceholders = [host: host]
+    }
+    buildFeatures { buildConfig true }
+    signingConfigs {
+        if (key.arquivo) envio {
+            storeFile new File(file(project.property("chave")).parentFile, key.arquivo)
+            storePassword key.senha
+            keyAlias key.nome
+            keyPassword key.senha
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard.pro"
+            if (key.arquivo) signingConfig signingConfigs.envio
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { abortOnError true }
+    // O idioma é escolhido dentro do jogo: todos os textos vão em todos os aparelhos.
+    bundle { language { enableSplit = false } }
+}

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Gelecos</string>
+    <string name="abrindo">Waking up the gelecos…</string>
+    <string name="sem_rede">No internet. The game will open by itself when it comes back.</string>
+    <string name="de_novo">Try again</string>
+</resources>

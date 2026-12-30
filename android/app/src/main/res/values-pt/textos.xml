@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="abrindo">Acordando os gelecos…</string>
+    <string name="sem_rede">Sem internet. O jogo abre sozinho quando ela voltar.</string>
+    <string name="de_novo">Tentar de novo</string>
+</resources>

@@ -5,8 +5,19 @@ todo mundo vê os seus, menos você. Roda no navegador do celular ou do computad
 
 ## Idiomas
 
-Português, italiano e inglês. Cada aparelho segue o próprio idioma, mesmo com todos na mesma sala
+Português, italiano, inglês e espanhol. Cada aparelho segue o próprio idioma, mesmo com todos na mesma sala
 (outros idiomas veem inglês). Dá para trocar nas Configurações (☰). Os textos ficam em `public/i18n.js`.
+
+## App Android, loja e servidor novo
+
+O app fica em `android/`; como gerar e como mudar o servidor: [docs/app-android.md](docs/app-android.md).
+Textos, imagens e respostas dos formulários da Google Play ficam em `loja/` (ícones: `tools/gerar-loja.mjs`).
+Privacidade e convivência: `public/privacidade.html`.
+
+## Salas públicas
+
+Nomes ofensivos são recusados. Dá para denunciar ou bloquear alguém pelo menu; duas pessoas denunciando o mesmo nome o retiram.
+As denúncias aparecem nos registros do servidor com a palavra `DENUNCIA`, sem dizer quem denunciou.
 
 ## O que tem
 

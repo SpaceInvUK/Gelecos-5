@@ -3,9 +3,9 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { LANGS, detect } from "../public/i18n.js";
 
-test("os três idiomas têm exatamente as mesmas frases", () => {
+test("os quatro idiomas têm exatamente as mesmas frases", () => {
   const shape = (o) => Object.keys(o).sort().map((k) => `${k}:${typeof o[k]}`);
-  for (const lang of ["it", "en"]) {
+  for (const lang of ["it", "en", "es"]) {
     // logStart e outros podem ignorar parâmetros, mas o tipo precisa ser o mesmo.
     assert.deepEqual(shape(LANGS[lang]), shape(LANGS.pt), lang);
     assert.deepEqual(shape(LANGS[lang].err), shape(LANGS.pt.err), lang);
@@ -26,6 +26,7 @@ test("o idioma segue o aparelho, com inglês para os demais", () => {
   assert.equal(detect(["pt-BR", "en"]), "pt");
   assert.equal(detect(["it-IT"]), "it");
   assert.equal(detect(["en-GB"]), "en");
+  assert.equal(detect(["es-MX"]), "es");
   assert.equal(detect(["de-DE", "it-CH", "en"]), "it");
   assert.equal(detect(["ja"]), "en");
   assert.equal(detect(["constructor", undefined]), "en");

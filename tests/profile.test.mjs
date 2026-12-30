@@ -45,7 +45,7 @@ test("compra: desconta o preço, uma vez só, e nunca fica devendo", () => {
 test("o catálogo não tem nomes repetidos, tem preço e está nos três idiomas", () => {
   assert.equal(GOODS.size, ITEMS.length + WALLS.filter((w) => w.price).length);
   for (const good of GOODS.values()) assert.ok(Number.isInteger(good.price) && good.price > 0, good.id);
-  for (const good of [...ITEMS, ...WALLS]) for (const l of ["pt", "it", "en"]) assert.ok(good.name[l], good.id);
+  for (const good of [...ITEMS, ...WALLS]) for (const l of ["pt", "it", "en", "es"]) assert.ok(good.name[l], good.id);
 });
 
 test("todos os olhos ficam na frente do chapéu, do número e da roupa, com pupila aberta em todos os humores", () => {

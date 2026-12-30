@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Só moedas e perfil entram na cópia de segurança do Google. -->
+<data-extraction-rules>
+    <cloud-backup><include domain="sharedpref" path="jogo.xml" /></cloud-backup>
+    <device-transfer><include domain="sharedpref" path="jogo.xml" /></device-transfer>
+</data-extraction-rules>

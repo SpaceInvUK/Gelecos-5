@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ceu">#2FC3F5</color>
+    <color name="tinta">#2A1C4A</color>
+    <style name="Jogo" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/ceu</item>
+        <item name="android:statusBarColor">@color/ceu</item>
+        <item name="android:colorAccent">#FF5FA8</item>
+    </style>
+</resources>

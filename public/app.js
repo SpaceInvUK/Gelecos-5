@@ -17,9 +17,15 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
 // Armazenamento que não quebra em navegação privada restrita.
 const memory = {};
+// Dentro do app Android: ele guarda uma cópia do que não pode se perder (moedas, perfil) fora do navegador.
+const shell = window.GelecosApp, KEPT = ["chave", "passe", "progresso", "nome", "perfil", "idioma", "bloqueados"];
+if (shell) try {
+  // Aparelho novo ou endereço novo do jogo: a cópia volta.
+  if (!localStorage.getItem("gelecos:chave")) for (const key of KEPT) { const kept = shell.kept(key); if (kept) localStorage.setItem(`gelecos:${key}`, kept); }
+} catch { /* sem armazenamento, segue sem a cópia */ }
 const store = {
   get(key) { try { return JSON.parse(localStorage.getItem(`gelecos:${key}`)); } catch { return memory[key] ?? null; } },
-  set(key, value) { memory[key] = value; try { localStorage.setItem(`gelecos:${key}`, JSON.stringify(value)); } catch { /* fica só na memória */ } },
+  set(key, value) { memory[key] = value; if (KEPT.includes(key)) shell?.keep(key, JSON.stringify(value)); try { localStorage.setItem(`gelecos:${key}`, JSON.stringify(value)); } catch { /* fica só na memória */ } },
   del(key) { delete memory[key]; try { localStorage.removeItem(`gelecos:${key}`); } catch { /* idem */ } },
 };
 const newToken = () => Array.from(crypto.getRandomValues(new Uint8Array(20)), (b) => b.toString(16).padStart(2, "0")).join("");
@@ -50,7 +56,9 @@ async function wallet(buy) {
   setStats(data);
 }
 const lang = () => document.documentElement.lang.slice(0, 2);
-const identity = () => ({ profile: store.get("chave"), pass: store.get("passe"), look: store.get("perfil"), slim: true, hey: true, clock: store.get("relogio"), mode: store.get("modo") ?? "mixed" });
+const identity = () => ({ profile: store.get("chave"), pass: store.get("passe"), look: store.get("perfil"), slim: true, hey: true, clock: store.get("relogio"), mode: store.get("modo") ?? "mixed", mute: blocked().map((b) => b.tag) });
+/** Pessoas que bloqueei nas salas públicas: [{ tag, name }]. A lista fica neste aparelho. */
+const blocked = () => store.get("bloqueados") ?? [];
 
 // Segue o idioma do aparelho; a escolha manual, se houver, tem prioridade.
 function setLang(lang) {
@@ -198,7 +206,13 @@ function receive(msg) {
     if (msg.gain) { gain = msg.gain; if (dlg.open && ["fim", "lugar"].includes(dlg.dataset.kind)) payday(); }
   } else if (msg.t === "state") {
     if ("due" in msg.d) dueAt = msg.d.due ? Date.now() + msg.d.due - (msg.now ?? Date.now()) : 0;
-    update(base = merge(base, msg.d));
+    base = merge(base, msg.d);
+    base.players = base.players.map((p, i) => (p.name ? p : { ...p, name: T.hiddenName(i + 1) })); // nome escondido: pessoa bloqueada
+    update(base);
+  } else if (msg.t === "blocked") {
+    store.set("bloqueados", [...blocked().filter((b) => b.tag !== msg.tag), { tag: msg.tag, name: msg.name }].slice(-40));
+    if (wanted) wanted.mute = blocked().map((b) => b.tag);
+    toast(msg.told ? T.reported : T.blockedNow);
   } else if (msg.t === "bye") {
     lost();
   } else if (msg.t === "err") {
@@ -573,7 +587,7 @@ function renderProfile() {
         ${rookieSwitch()}</div>
       <div class="card"><span class="label">${T.myGear}</span><div id="gear"></div><div id="prize"></div></div>
       <div class="ready"><button class="btn big">${invited ? T.enterRoom(code) : T.toRooms}</button>
-      ${invited ? `<button type="button" class="link" data-do="nocode">${T.openRooms}</button>` : ""}</div>
+      ${invited ? `<button type="button" class="link" data-do="nocode">${T.openRooms}</button>` : ""}</div><p class="hint terms">${T.agree((t) => `<a href="privacidade.html#${lang()}" target="_blank" rel="noopener">${t}</a>`)}</p>
     </form></section>`);
   put("#banner", banner("div")); put("#toShop", shopBtn());
   put("#avatars", `<div class="avatars" role="radiogroup" aria-label="${T.chooseAvatar}">${[0, 1, 2, 3, 4].map((c) => `<button type="button" role="radio" data-do="avatar" data-c="${c}" aria-checked="${look.avatar === c}" aria-label="${T.colors[c]}">${jelly(c, 0, { gear: look.gear })}</button>`).join("")}</div>`);
@@ -603,7 +617,7 @@ addEventListener("pointerdown", () => { touched = Date.now(); }, { passive: true
 async function refreshRooms() {
   if (S || busy || power.job || screen !== "salas" || document.hidden || Date.now() - touched > 10 * 60_000) return;
   try {
-    const res = await fetch("/api/salas");
+    const mute = blocked().map((b) => b.tag).join(","), res = await fetch(`/api/salas${mute ? `?b=${mute}` : ""}`);
     if (!res.ok) return void power.check();
     openRooms = await res.json();
     if (!S && screen === "salas" && code.length !== 4) renderRooms();
@@ -622,8 +636,10 @@ function qrSvg(text) {
   return `<svg class="qr" viewBox="0 0 ${n + 8} ${n + 8}" shape-rendering="crispEdges" role="img" aria-label="${T.qr}"><path fill="#fff" d="M0 0h${n + 8}v${n + 8}H0z"/><path fill="#2a1c4a" d="${path}"/></svg>`;
 }
 const invite = () => `<div class="invite">${qrSvg(inviteUrl())}<div><p>${T.roomCode}</p><strong class="bigcode">${S.code}</strong>
-  <button class="btn small alt" data-do="share">${navigator.share ? T.sendInvite : T.copyLink}</button></div></div>`;
+  <button class="btn small alt" data-do="share">${navigator.share || shell ? T.sendInvite : T.copyLink}</button></div></div>`;
 
+/** Gente de verdade nesta sala pública, fora eu: quem dá para denunciar ou bloquear. */
+const strangers = () => (S?.open ? S.players.filter((p) => !p.bot && p.id !== S.me) : []);
 const LEVELS = ["facil", "normal", "esperto"];
 function renderLobby() {
   frame("lobby", `<section class="lobby"><header class="bar">${logo()}<span class="sp"></span><span class="mypurse">${purseBtn()}</span><button class="pill" data-do="leave">${T.leave}</button>${gearBtn()}</header>
@@ -642,7 +658,7 @@ function renderLobby() {
     + (host || !who(S.hostId)?.online
       ? `<button class="btn big sun" data-do="start" ${n < 2 || slow ? "disabled" : ""}>${n < 2 ? T.waitMore : slow ? T.waitView(esc(slow.name)) : T.start}</button>`
       : `<p class="wait">${T.waitHost(name(S.hostId))}</p>`)
-    + `<button class="link clocks" data-do="settings">⏱ ${clockText()}</button>`);
+    + `<button class="link clocks" data-do="settings">⏱ ${clockText()}</button>${strangers().length ? `<button class="link" data-do="people">⚑ ${T.people}</button>` : ""}`);
 }
 
 /**
@@ -983,7 +999,7 @@ function offerTutorial() {
   openTutorial();
   return true;
 }
-const openMenu = () => open("menu", `<h2>${T.menu}</h2><div class="menu">${[["rules", T.rules], ["tutorial", T.tutorial], ["history", T.moves], ["shop", T.shop], ["settings", T.settings], ["simplemode", simple.on ? T.simpleOff : T.simpleOn], ["leave", T.leave]].map(([a, t]) => `<button data-do="${a}">${t}</button>`).join("")}</div>${rookieSwitch()}${closeBtn()}`);
+const openMenu = () => open("menu", `<h2>${T.menu}</h2><div class="menu">${[["rules", T.rules], ["tutorial", T.tutorial], ["history", T.moves], ["shop", T.shop], ["settings", T.settings], ...(strangers().length ? [["people", T.people]] : []), ["simplemode", simple.on ? T.simpleOff : T.simpleOn], ["leave", T.leave]].map(([a, t]) => `<button data-do="${a}">${t}</button>`).join("")}</div>${rookieSwitch()}${closeBtn()}`);
 
 const CLOCKS = { think: [15, 30, 60, 120], turn: [10, 15, 30, 60], clue: [60, 120, 180, 300] };
 const myClock = () => ({ think: 30, turn: 15, clue: 120, ...((S && S.clock) || store.get("relogio")) });
@@ -1011,8 +1027,26 @@ function openSettings() {
     <label class="opt line"><b>${T.tips}<small>${T.tipsInfo}</small></b><input type="checkbox" role="switch" class="toggle" data-tips ${store.get("semdicas") ? "" : "checked"}></label>
     <div class="opt"><b>${T.desk}</b><div class="seg desks" role="group" aria-label="${T.desk}">${DESKS.map((k) => `<button data-do="desk" data-v="${k}" aria-pressed="${desk() === k}"><i class="mini ${k}" aria-hidden="true">${"<u></u>".repeat(5)}</i>${T.desks[k]}</button>`).join("")}</div></div>
     ${clockRows()}
-    <div class="menu"><button data-do="tutorial">${T.how}</button><button data-do="rules">${T.rules}</button></div>`);
+    ${blockedRows()}
+    <div class="menu"><button data-do="tutorial">${T.how}</button><button data-do="rules">${T.rules}</button></div>
+    <p class="hint terms"><a href="privacidade.html#${lang()}" target="_blank" rel="noopener">${T.privacy}</a></p>`);
   dlg.scrollTop = at;
+}
+
+// ---------- convivência ----------
+function openPeople() {
+  const list = strangers();
+  open("pessoas", `<h2>${T.whoSay}</h2>${list.length ? `<div class="menu">${list.map((p) => `<button class="crewbtn" data-do="person" data-id="${p.id}">${jelly(p.look.avatar, 0, { gear: p.look.gear, label: "" })}<b>${esc(p.name)}</b></button>`).join("")}</div>` : `<p>${T.nobodyElse}</p>`}${closeBtn()}`);
+}
+function openPerson(id) {
+  if (!S || !who(id)) return openPeople();
+  open("pessoas", `<h2>${T.whatSay(name(id))}</h2><div class="menu">${Object.entries(T.whys).map(([k, t]) => `<button data-do="report" data-id="${id}" data-why="${k}">${t}</button>`).join("")}<button data-do="block" data-id="${id}">${T.blockIt}</button></div><p class="hint">${T.blockInfo}</p>${closeBtn()}`);
+}
+const blockedRows = () => (blocked().length ? `<div class="opt"><b>${T.blockedList}</b><ul class="blocked">${blocked().map((b) => `<li><span>${esc(b.name)}</span><button class="btn small alt" data-do="unblock" data-tag="${b.tag}">${T.unblock}</button></li>`).join("")}</ul></div>` : "");
+function tell(msg) {
+  dlg.close();
+  if (ws?.readyState !== 1) return toast(T.noConn);
+  ws.send(JSON.stringify(msg));
 }
 
 // ---------- loja ----------
@@ -1099,6 +1133,7 @@ dlg.addEventListener("close", () => {
 
 async function share() {
   const url = inviteUrl();
+  if (shell) return shell.share(`${T.shareText(S.code)}\n${url}`);
   try {
     if (navigator.share) return await navigator.share({ title: NAME, text: T.shareText(S.code), url });
     await navigator.clipboard.writeText(url);
@@ -1118,7 +1153,9 @@ const DO = {
     if (dlg.open) openSettings();
   },
   clock: (d) => setClock({ [d.key]: Number(d.v) }),
-  rules: openRules, settings: openSettings, history: openHistory, share, wake,
+  rules: openRules, settings: openSettings, people: openPeople, person: (d) => openPerson(Number(d.id)),
+  report: (d) => tell({ t: "report", id: Number(d.id), why: d.why }), block: (d) => tell({ t: "block", id: Number(d.id) }),
+  unblock(d) { store.set("bloqueados", blocked().filter((b) => b.tag !== d.tag)); if (wanted) wanted.mute = blocked().map((b) => b.tag); openSettings(); }, history: openHistory, share, wake,
   shop(d) { asking = ""; if (d.tab) tab = d.tab; openShop(); },
   shoptab(d) { tab = d.tab; asking = ""; dlg.scrollTop = 0; openShop(); },
   buy: (d) => buy(d.id),
@@ -1241,7 +1278,7 @@ const CLICK = {
   clock: "select", train: "start", start: "start", again: "start", create: "start", openturn: "start",
   tile: "select", tocmp: "select", mode: "select", kind: "select", bots: "select", level: "select", desk: "select", shoptab: "select", lang: "select",
   pos: "ask", cmp: "ask", shout: "ask", claim: "ask",
-  menu: "slide", settings: "slide", rules: "slide", shop: "slide", history: "slide", invite: "slide", guess: "slide", declare: "slide", openvote: "slide", votenow: "ask", tutorial: "slide", tutnext: "slide", tutprev: "slide", close: "slide", profile: "slide", peek: "slide",
+  menu: "slide", settings: "slide", people: "slide", person: "slide", rules: "slide", shop: "slide", history: "slide", invite: "slide", guess: "slide", declare: "slide", openvote: "slide", votenow: "ask", tutorial: "slide", tutnext: "slide", tutprev: "slide", close: "slide", profile: "slide", peek: "slide",
   cross: null, autocross: null, setguess: null, buy: null, poor: null, equip: null, wall: null, avatar: null, mute: null, reveal: null,
 };
 function pickFromCrowd(c, one) {
@@ -1321,6 +1358,16 @@ setInterval(() => {
 
 // De vez em quando, alguém na mesa solta um barulhinho.
 setInterval(() => { if (S?.phase === "play" && !turn.isOpen && Math.random() < 0.22) voice(Math.floor(Math.random() * 5), Math.random() < 0.7 ? "hop" : "poke", 0.028); }, 2500);
+
+/** Botão "voltar" do Android: desfaz um passo por vez. Devolve false na primeira tela, e o app se fecha. */
+window.gelecosBack = () => {
+  if (dlg.open) dlg.close();
+  else if (turn.isOpen) turn.close();
+  else if (S) DO.leave();
+  else if (screen === "salas") DO.profile();
+  else return false;
+  return true;
+};
 
 // ================= início =================
 window.gelecosOk = true; // avisa o boot.js que o jogo abriu

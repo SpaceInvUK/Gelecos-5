@@ -42,6 +42,6 @@ test("todo efeito pedido pelas telas existe", async () => {
 test("a cópia guardada no aparelho tem todos os arquivos do jogo", async () => {
   const root = new URL("../public/", import.meta.url), sw = await readFile(new URL("sw.js", root), "utf8");
   const list = new Function(`${sw.match(/const FILES = [\s\S]*?;\n/)[0]}return FILES`)();
-  const real = (await readdir(root, { recursive: true, withFileTypes: true })).filter((f) => f.isFile() && !/\.txt$|^sw\.js$/.test(f.name)).map((f) => `${f.parentPath}/${f.name}`.split("/public/")[1].replace(/^\/+/, "")).map((f) => (f === "index.html" ? "./" : f));
+  const real = (await readdir(root, { recursive: true, withFileTypes: true })).filter((f) => f.isFile() && !/\.txt$|^sw\.js$|^privacidade\.html$|\.webmanifest$|^icone-/.test(f.name)).map((f) => `${f.parentPath}/${f.name}`.split("/public/")[1].replace(/^\/+/, "")).map((f) => (f === "index.html" ? "./" : f));
   assert.deepEqual([...list].sort(), real.sort());
 });

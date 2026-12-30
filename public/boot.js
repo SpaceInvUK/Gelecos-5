@@ -14,7 +14,8 @@
     var lang = (navigator.language || "en").slice(0, 2);
     var text = {
       pt: ["Os gelecos escorregaram e não abriram.", "Tente de novo. Se continuar, atualize o navegador ou abra no Chrome.", "Tentar de novo"],
-      it: ["I gelecos sono scivolati e non si aprono.", "Riprova. Se continua, aggiorna il browser o apri con Chrome.", "Riprova"]
+      it: ["I gelecos sono scivolati e non si aprono.", "Riprova. Se continua, aggiorna il browser o apri con Chrome.", "Riprova"],
+      es: ["Los gelecos se resbalaron y no se abren.", "Inténtalo de nuevo. Si sigue igual, actualiza el navegador o abre el juego en Chrome.", "Intentar de nuevo"]
     }[lang] || ["The gelecos slipped and could not open.", "Try again. If it keeps happening, update your browser or open it in Chrome.", "Try again"];
     app.innerHTML = '<div style="max-width:420px;margin:18vh auto;padding:24px;text-align:center;font-family:sans-serif"><h2>' + text[0] + "</h2><p>" + text[1] + '</p><button id="again" style="font-size:18px;padding:12px 20px">' + text[2] + "</button></div>";
     document.getElementById("again").onclick = function () { location.reload(); };
