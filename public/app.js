@@ -165,7 +165,7 @@ function probe(ms) {
   sock.send('{"t":"ping"}');
   setTimeout(() => { if (lastPong < at) drop(sock); }, ms);
 }
-addEventListener("online", () => { if (wanted && ws?.readyState === 1) probe(1500); else if (wanted && ws?.readyState !== 0) { ws = null; wake(); } });
+addEventListener("online", () => { if (wanted && ws?.readyState === 1) probe(1500); else if (wanted) { const stuck = ws; ws = null; stuck?.close(); wake(); } }); // uma tentativa feita sem sinal não segura a nova
 setInterval(() => {
   if (!S || !myTurn() || ws?.readyState !== 1) lastHey = 0;
   else if (lastHey && !document.hidden && Date.now() - lastHey > 7000) { lastHey = 0; drop(ws); }
