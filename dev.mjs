@@ -38,4 +38,4 @@ const server = createGameServer(new Rooms(memoryStore()), async (req, res) => {
   }
 });
 const port = Number(process.env.PORT) || 3000;
-server.listen(port, () => console.log(`Gelecos em http://localhost:${port}`));
+server.listen(port, () => console.log(`Geleco5 em http://localhost:${port}`));

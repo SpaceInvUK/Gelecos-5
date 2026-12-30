@@ -657,3 +657,5 @@ dialog[data-kind=fim], dialog[data-kind=lugar] { overflow-x: hidden; }
 .menu .crewbtn .jelly { width: 34px; height: auto; flex: none; }
 .blocked { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; width: 100%; }
 .blocked li { display: flex; align-items: center; justify-content: space-between; gap: 10px; overflow-wrap: anywhere; }
+/* vídeo com prêmio (só no app) */
+.video { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; margin: 8px 0; } .video .btn { display: inline-flex; align-items: center; gap: 8px; } .video .coin { width: 24px; height: 24px; flex: none; } .video small { font-weight: 700; }

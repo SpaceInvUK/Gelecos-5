@@ -1,7 +1,7 @@
 // Idiomas do jogo. Cada aparelho usa o seu, mesmo com todos na mesma sala.
-export const NAME = "Gelecos"; // igual em todos os idiomas
+export const NAME = "Geleco5"; // igual em todos os idiomas
 const pt = {
-  title: "Gelecos: descubra os seus 5 números", yourTurnTitle: "🟢 Sua vez! · Gelecos", langLabel: "Idioma",
+  title: "Geleco5: descubra os seus 5 números", yourTurnTitle: "🟢 Sua vez! · Geleco5", langLabel: "Idioma",
   colors: ["verde", "rosa", "azul", "vermelho", "laranja"],
   dots: (n) => `${n} ${n > 1 ? "pontinhos" : "pontinho"}`,
   jellyBack: (c, n, d) => `Geleco ${c}, número ${n}, ${d}`, jellyFront: (c) => `Geleco ${c}, número escondido`,
@@ -13,7 +13,7 @@ const pt = {
   openRooms: "Salas abertas agora", noRooms: "Nenhuma sala aberta. Crie a primeira e veja quem aparece!", seats: (n) => `${n} de 4 pessoas`, jump: "Pular dentro!", looking: "Procurando salas…",
   newRoom: "Criar uma sala", isPrivate: "Privada", privateInfo: "Só entra quem tem o código ou o QR code.", isPublic: "Pública", openRoom: "Sala aberta!", openInfo: "Não precisa de código: as pessoas entram pela lista de salas abertas.", publicInfo: "Aparece na lista para o mundo todo.", create: "Criar sala", haveCode: "Tem um código?", roomCode: "Código da sala", join: "Entrar", how: "Como se joga?",
   codeLen: "O código tem 4 letras.",
-  invite: "Chame a turma!", sendInvite: "Enviar convite", copyLink: "Copiar link", copied: "Link copiado!", sendThis: (u) => `Envie este link: ${u}`, shareText: (c) => `Vem se melecar no Gelecos! Sala ${c}`, qr: "QR code para entrar na sala",
+  invite: "Chame a turma!", sendInvite: "Enviar convite", copyLink: "Copiar link", copied: "Link copiado!", sendThis: (u) => `Envie este link: ${u}`, shareText: (c) => `Vem se melecar no Geleco5! Sala ${c}`, qr: "QR code para entrar na sala",
   scan: "Aponte a câmera para o QR code ou digite o código no site. Vale do sofá ao outro lado do mundo.",
   inRoom: (n) => `Na sala: ${n}/4`, youTag: "(você)", madeRoom: "Manda na geleca", ready: "A postos!", offline: "Sumiu…", remove: "Tirar", removeWho: (p) => `Tirar ${p} da sala`,
   waitMore: "Falta gente nessa geleca…", start: "Soltar os gelecos!",
@@ -131,8 +131,9 @@ const pt = {
     offTip: "Sem internet. O jogo volta sozinho.",
   hiddenName: (n) => `Jogador ${n}`, people: "Denunciar ou bloquear", whoSay: "Quem incomodou você?", nobodyElse: "Não há mais ninguém para denunciar aqui.", whatSay: (p) => `O que houve com ${p}?`,
   whys: { name: "Nome ofensivo", rude: "Atrapalha de propósito", cheat: "Trapaça" }, blockIt: "Só bloquear", blockInfo: "Denunciar também bloqueia: o nome some para você, e vocês não caem mais na mesma sala pública.", reported: "Denúncia enviada, e a pessoa foi bloqueada. Obrigado!", blockedNow: "Pessoa bloqueada.",
+  video: "Ver vídeo e ganhar 1 moeda", videoLeft: (n) => n === 1 ? "Resta 1 hoje" : `Restam ${n} hoje`, videoLoad: "Procurando um vídeo…", videoNone: "Nenhum vídeo agora. Tente mais tarde.", videoSkip: "Veja até o fim para ganhar a moeda.", videoWon: "Mais 1 moeda!", adChoices: "Escolhas de anúncios",
   blockedList: "Pessoas bloqueadas", unblock: "Desbloquear", privacy: "Privacidade e convivência", agree: (a) => `Ao jogar, você aceita as regras de ${a("privacidade e convivência")}.`,
-  err: { badName: "Esse nome não vale numa sala pública. Escolha outro.", blockedRoom: "Você não pode entrar nessa sala.", noItem: "Isso não está à venda.", haveItem: "Isso já é seu!", noCoins: "Ainda faltam moedas para isso.",
+  err: { badName: "Esse nome não vale numa sala pública. Escolha outro.", videoLimit: "Por hoje é só. Amanhã tem mais vídeos!", blockedRoom: "Você não pode entrar nessa sala.", noItem: "Isso não está à venda.", haveItem: "Isso já é seu!", noCoins: "Ainda faltam moedas para isso.",
     hostMode: "Só quem criou a sala escolhe o modo Rookie.", hostClock: "Só quem criou a sala muda os relógios.",
     hostBots: "Só quem criou a sala chama os bots.",
     name: "Todo geleco tem nome. Qual é o seu?", started: "Essa partida já começou. Tente a próxima!", full: "Sala lotada: já tem 4 pessoas.", already: "A partida já começou.",
@@ -145,7 +146,7 @@ const pt = {
 };
 
 const it = {
-  title: "Gelecos: scopri i tuoi 5 numeri", yourTurnTitle: "🟢 Tocca a te! · Gelecos", langLabel: "Lingua",
+  title: "Geleco5: scopri i tuoi 5 numeri", yourTurnTitle: "🟢 Tocca a te! · Geleco5", langLabel: "Lingua",
   colors: ["verde", "rosa", "azzurro", "rosso", "arancione"],
   dots: (n) => `${n} ${n > 1 ? "puntini" : "puntino"}`,
   jellyBack: (c, n, d) => `Geleco ${c}, numero ${n}, ${d}`, jellyFront: (c) => `Geleco ${c}, numero nascosto`,
@@ -157,7 +158,7 @@ const it = {
   openRooms: "Stanze aperte ora", noRooms: "Nessuna stanza aperta. Crea la prima e vedi chi arriva!", seats: (n) => `${n} persone su 4`, jump: "Salta dentro!", looking: "Cerco le stanze…",
   newRoom: "Crea una stanza", isPrivate: "Privata", privateInfo: "Entra solo chi ha il codice o il QR code.", isPublic: "Pubblica", openRoom: "Stanza aperta!", openInfo: "Non serve un codice: si entra dalla lista delle stanze aperte.", publicInfo: "Appare nella lista per tutto il mondo.", create: "Crea la stanza", haveCode: "Hai un codice?", roomCode: "Codice della stanza", join: "Entra", how: "Come si gioca?",
   codeLen: "Il codice ha 4 lettere.",
-  invite: "Chiama gli amici!", sendInvite: "Invia l’invito", copyLink: "Copia il link", copied: "Link copiato!", sendThis: (u) => `Invia questo link: ${u}`, shareText: (c) => `Vieni a giocare a Gelecos! Stanza ${c}`, qr: "QR code per entrare nella stanza",
+  invite: "Chiama gli amici!", sendInvite: "Invia l’invito", copyLink: "Copia il link", copied: "Link copiato!", sendThis: (u) => `Invia questo link: ${u}`, shareText: (c) => `Vieni a giocare a Geleco5! Stanza ${c}`, qr: "QR code per entrare nella stanza",
   scan: "Inquadra il QR code o scrivi il codice sul sito. Funziona dal divano all’altro capo del mondo.",
   inRoom: (n) => `Nella stanza: ${n}/4`, youTag: "(tu)", madeRoom: "Ha creato la stanza", ready: "Non vede l’ora", offline: "Senza linea…", remove: "Togli", removeWho: (p) => `Togli ${p} dalla stanza`,
   waitMore: "Manca qualcuno…", start: "Libera i gelecos!",
@@ -275,8 +276,9 @@ const it = {
     offTip: "Senza internet. Il gioco torna da solo.",
   hiddenName: (n) => `Giocatore ${n}`, people: "Segnala o blocca", whoSay: "Chi ti ha dato fastidio?", nobodyElse: "Qui non c’è nessun altro da segnalare.", whatSay: (p) => `Cosa è successo con ${p}?`,
   whys: { name: "Nome offensivo", rude: "Disturba apposta", cheat: "Imbroglia" }, blockIt: "Blocca soltanto", blockInfo: "Segnalare blocca anche: il nome sparisce per te e non finirete più nella stessa stanza pubblica.", reported: "Segnalazione inviata e persona bloccata. Grazie!", blockedNow: "Persona bloccata.",
+  video: "Guarda un video e vinci 1 moneta", videoLeft: (n) => n === 1 ? "Ne resta 1 oggi" : `Ne restano ${n} oggi`, videoLoad: "Cerco un video…", videoNone: "Nessun video ora. Riprova più tardi.", videoSkip: "Guardalo fino alla fine per avere la moneta.", videoWon: "1 moneta in più!", adChoices: "Scelte sugli annunci",
   blockedList: "Persone bloccate", unblock: "Sblocca", privacy: "Privacy e convivenza", agree: (a) => `Giocando accetti le regole di ${a("privacy e convivenza")}.`,
-  err: { badName: "Questo nome non va bene in una stanza pubblica. Scegline un altro.", blockedRoom: "Non puoi entrare in questa stanza.", noItem: "Questo non è in vendita.", haveItem: "È già tuo!", noCoins: "Mancano ancora monete.",
+  err: { badName: "Questo nome non va bene in una stanza pubblica. Scegline un altro.", videoLimit: "Per oggi basta. Domani altri video!", blockedRoom: "Non puoi entrare in questa stanza.", noItem: "Questo non è in vendita.", haveItem: "È già tuo!", noCoins: "Mancano ancora monete.",
     hostMode: "Solo chi ha creato la stanza sceglie la modalità Rookie.", hostClock: "Solo chi ha creato la stanza cambia gli orologi.",
     hostBots: "Solo chi ha creato la stanza chiama i bot.",
     name: "Ogni geleco ha un nome. Il tuo?", started: "Questa partita è già iniziata. Prova la prossima!", full: "Stanza piena: ci sono già 4 persone.", already: "La partita è già iniziata.",
@@ -290,7 +292,7 @@ const it = {
 
 const nth = (i) => `${i}${["th", "st", "nd", "rd"][i] ?? "th"}`;
 const en = {
-  title: "Gelecos: crack your 5 numbers", yourTurnTitle: "🟢 Your turn! · Gelecos", langLabel: "Language",
+  title: "Geleco5: crack your 5 numbers", yourTurnTitle: "🟢 Your turn! · Geleco5", langLabel: "Language",
   colors: ["green", "pink", "blue", "red", "orange"],
   dots: (n) => `${n} ${n > 1 ? "dots" : "dot"}`,
   jellyBack: (c, n, d) => `${c} geleco, number ${n}, ${d}`, jellyFront: (c) => `${c} geleco, hidden number`,
@@ -302,7 +304,7 @@ const en = {
   openRooms: "Rooms open right now", noRooms: "No open rooms. Start the first one and see who drops in!", seats: (n) => `${n} of 4 players`, jump: "Jump in!", looking: "Looking for rooms…",
   newRoom: "Create a room", isPrivate: "Private", privateInfo: "Only people with the code or QR code can join.", isPublic: "Public", openRoom: "Open room!", openInfo: "No code needed: people join from the list of open rooms.", publicInfo: "Shows up in the list for the whole world.", create: "Create room", haveCode: "Got a code?", roomCode: "Room code", join: "Join", how: "How to play",
   codeLen: "The code has 4 letters.",
-  invite: "Call your friends!", sendInvite: "Send invite", copyLink: "Copy link", copied: "Link copied!", sendThis: (u) => `Send this link: ${u}`, shareText: (c) => `Come and get slimy in Gelecos! Room ${c}`, qr: "QR code to join the room",
+  invite: "Call your friends!", sendInvite: "Send invite", copyLink: "Copy link", copied: "Link copied!", sendThis: (u) => `Send this link: ${u}`, shareText: (c) => `Come and get slimy in Geleco5! Room ${c}`, qr: "QR code to join the room",
   scan: "Point your camera at the QR code or type the code on the site. Works from the sofa or across the world.",
   inRoom: (n) => `In the room: ${n}/4`, youTag: "(you)", madeRoom: "Room boss", ready: "Ready to wobble", offline: "Vanished…", remove: "Remove", removeWho: (p) => `Remove ${p} from the room`,
   waitMore: "Waiting for more slime…", start: "Release the gelecos!",
@@ -420,8 +422,9 @@ const en = {
     offTip: "No internet. The game will come back by itself.",
   hiddenName: (n) => `Player ${n}`, people: "Report or block", whoSay: "Who bothered you?", nobodyElse: "There’s nobody else to report here.", whatSay: (p) => `What happened with ${p}?`,
   whys: { name: "Offensive name", rude: "Ruining the game on purpose", cheat: "Cheating" }, blockIt: "Just block", blockInfo: "Reporting also blocks: the name disappears for you, and you won’t meet in a public room again.", reported: "Report sent, and that person is blocked. Thank you!", blockedNow: "Person blocked.",
+  video: "Watch a video, get 1 coin", videoLeft: (n) => `${n} left today`, videoLoad: "Finding a video…", videoNone: "No video right now. Try again later.", videoSkip: "Watch to the end to get the coin.", videoWon: "1 more coin!", adChoices: "Ad choices",
   blockedList: "Blocked people", unblock: "Unblock", privacy: "Privacy and conduct", agree: (a) => `By playing, you accept the ${a("privacy and conduct rules")}.`,
-  err: { badName: "That name isn’t allowed in a public room. Pick another.", blockedRoom: "You can’t join that room.", noItem: "That’s not for sale.", haveItem: "It’s already yours!", noCoins: "Not enough coins yet.",
+  err: { badName: "That name isn’t allowed in a public room. Pick another.", videoLimit: "That’s all for today. More videos tomorrow!", blockedRoom: "You can’t join that room.", noItem: "That’s not for sale.", haveItem: "It’s already yours!", noCoins: "Not enough coins yet.",
     hostMode: "Only the room’s creator can choose the Rookie mode.", hostClock: "Only the room’s creator can change the clocks.",
     hostBots: "Only the room’s creator can call the bots.",
     name: "Every geleco has a name. What’s yours?", started: "This game has already started. Catch the next one!", full: "Room full: there are already 4 players.", already: "The game has already started.",
@@ -434,7 +437,7 @@ const en = {
 };
 
 const es = {
-  title: "Gelecos: descubre tus 5 números", yourTurnTitle: "🟢 ¡Tu turno! · Gelecos", langLabel: "Idioma",
+  title: "Geleco5: descubre tus 5 números", yourTurnTitle: "🟢 ¡Tu turno! · Geleco5", langLabel: "Idioma",
   colors: ["verde", "rosa", "azul", "rojo", "naranja"],
   dots: (n) => `${n} ${n > 1 ? "puntitos" : "puntito"}`,
   jellyBack: (c, n, d) => `Geleco ${c}, número ${n}, ${d}`, jellyFront: (c) => `Geleco ${c}, número escondido`,
@@ -446,7 +449,7 @@ const es = {
   openRooms: "Salas abiertas ahora", noRooms: "No hay salas abiertas. ¡Crea la primera y mira quién aparece!", seats: (n) => `${n} de 4 personas`, jump: "¡Saltar dentro!", looking: "Buscando salas…",
   newRoom: "Crear una sala", isPrivate: "Privada", privateInfo: "Solo entra quien tenga el código o el QR.", isPublic: "Pública", openRoom: "¡Sala abierta!", openInfo: "No hace falta código: la gente entra desde la lista de salas abiertas.", publicInfo: "Aparece en la lista para todo el mundo.", create: "Crear sala", haveCode: "¿Tienes un código?", roomCode: "Código de la sala", join: "Entrar", how: "¿Cómo se juega?",
   codeLen: "El código tiene 4 letras.",
-  invite: "¡Llama a tu gente!", sendInvite: "Enviar invitación", copyLink: "Copiar enlace", copied: "¡Enlace copiado!", sendThis: (u) => `Envía este enlace: ${u}`, shareText: (c) => `¡Ven a llenarte de gelatina en Gelecos! Sala ${c}`, qr: "Código QR para entrar en la sala",
+  invite: "¡Llama a tu gente!", sendInvite: "Enviar invitación", copyLink: "Copiar enlace", copied: "¡Enlace copiado!", sendThis: (u) => `Envía este enlace: ${u}`, shareText: (c) => `¡Ven a llenarte de gelatina en Geleco5! Sala ${c}`, qr: "Código QR para entrar en la sala",
   scan: "Apunta la cámara al QR o escribe el código en el sitio. Vale desde el sofá o desde la otra punta del mundo.",
   inRoom: (n) => `En la sala: ${n}/4`, youTag: "(tú)", madeRoom: "Manda en la gelatina", ready: "¡En sus puestos!", offline: "Desapareció…", remove: "Quitar", removeWho: (p) => `Quitar a ${p} de la sala`,
   waitMore: "Falta gente en esta gelatina…", start: "¡Soltar a los gelecos!",
@@ -564,8 +567,9 @@ const es = {
     offTip: "Sin internet. El juego vuelve solo.",
   hiddenName: (n) => `Jugador ${n}`, people: "Denunciar o bloquear", whoSay: "¿Quién te molestó?", nobodyElse: "Aquí no hay nadie más a quien denunciar.", whatSay: (p) => `¿Qué pasó con ${p}?`,
   whys: { name: "Nombre ofensivo", rude: "Molesta a propósito", cheat: "Hace trampa" }, blockIt: "Solo bloquear", blockInfo: "Denunciar también bloquea: el nombre desaparece para ti y no volverán a coincidir en una sala pública.", reported: "Denuncia enviada, y la persona quedó bloqueada. ¡Gracias!", blockedNow: "Persona bloqueada.",
+  video: "Ver un video y ganar 1 moneda", videoLeft: (n) => n === 1 ? "Queda 1 hoy" : `Quedan ${n} hoy`, videoLoad: "Buscando un video…", videoNone: "No hay videos ahora. Inténtalo más tarde.", videoSkip: "Míralo hasta el final para ganar la moneda.", videoWon: "¡1 moneda más!", adChoices: "Opciones de anuncios",
   blockedList: "Personas bloqueadas", unblock: "Desbloquear", privacy: "Privacidad y convivencia", agree: (a) => `Al jugar, aceptas las reglas de ${a("privacidad y convivencia")}.`,
-  err: { badName: "Ese nombre no vale en una sala pública. Elige otro.", blockedRoom: "No puedes entrar en esa sala.", noItem: "Eso no está en venta.", haveItem: "¡Eso ya es tuyo!", noCoins: "Aún te faltan monedas para eso.",
+  err: { badName: "Ese nombre no vale en una sala pública. Elige otro.", videoLimit: "Es todo por hoy. ¡Mañana hay más videos!", blockedRoom: "No puedes entrar en esa sala.", noItem: "Eso no está en venta.", haveItem: "¡Eso ya es tuyo!", noCoins: "Aún te faltan monedas para eso.",
     hostMode: "Solo quien creó la sala elige el modo Rookie.", hostClock: "Solo quien creó la sala cambia los relojes.",
     hostBots: "Solo quien creó la sala llama a los bots.",
     name: "Todo geleco tiene nombre. ¿Cuál es el tuyo?", started: "Esa partida ya empezó. ¡Prueba con la próxima!", full: "Sala llena: ya hay 4 personas.", already: "La partida ya empezó.",

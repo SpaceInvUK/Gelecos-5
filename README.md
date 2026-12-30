@@ -1,4 +1,4 @@
-# Gelecos
+# Geleco5
 
 Jogo de dedução online para 2 a 4 pessoas. Cada um tem 5 bonequinhos de gelatina com números nas costas:
 todo mundo vê os seus, menos você. Roda no navegador do celular ou do computador, sem instalar nada.

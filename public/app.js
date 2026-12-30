@@ -3,7 +3,7 @@ import { candidates } from "./deduce.js";
 import { GOODS, ITEMS, WALLS, cleanLook } from "./gear.js";
 import { MOODS, brief, colorOf, dotsOf, guest, jelly, verdict, word } from "./jelly.js";
 import { endStats, results } from "./stats.js";
-import { coin, haul, purse, shopPage } from "./shop.js";
+import { coin, haul, purse, shopPage, videoRow } from "./shop.js";
 import { scribble, setMuted, setVolume, sfx, tock, voice } from "./sound.js";
 import { merge } from "./sync.js";
 import { TurnScreen, simple } from "./turn.js";
@@ -42,15 +42,15 @@ function setLook(patch) {
   if (S) send("look", { look });
 }
 /** Guarda a carteira contada pelo servidor. O que a pessoa vestia volta sozinho, se for dela. */
-function setStats({ wins, games, coins, owned, pass }) {
-  stats = { wins, games, coins, owned };
+function setStats({ wins, games, coins, owned, videos, pass }) {
+  stats = { wins, games, coins, owned, videos };
   store.set("progresso", stats);
   if (pass) store.set("passe", pass);
   look = cleanLook(store.get("perfil"), owned);
 }
-/** Fala com o servidor sobre a carteira: só lê, ou compra `buy`. */
-async function wallet(buy) {
-  const res = await fetch("/api/perfil", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ profile: store.get("chave"), pass: store.get("passe"), buy }) });
+/** Fala com o servidor sobre a carteira: só lê, compra `buy` ou credita um vídeo (`video`). */
+async function wallet(buy, video) {
+  const res = await fetch("/api/perfil", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ profile: store.get("chave"), pass: store.get("passe"), buy, video }) });
   const data = await res.json();
   if (!res.ok) throw new Error(data.err ?? "server");
   setStats(data);
@@ -559,7 +559,7 @@ function render() {
 const langs = () => `<div class="langs" role="group" aria-label="${T.langLabel}">${Object.keys(LANGS).map((l) => `<button type="button" data-do="lang" data-lang="${l}" lang="${l}" aria-pressed="${T === LANGS[l]}">${LANG_NAMES[l]}</button>`).join("")}</div>`;
 
 const badge = (p) => (p.bot ? '<span class="rookie bot">🤖 Bot</span>' : p.look.rookie ? '<span class="rookie">Rookie</span>' : "");
-const brand = () => `<h1 class="brand" aria-label="${NAME}"><span aria-hidden="true">${[..."GELEC"].map((ch) => `<b>${ch}</b>`).join("")}<b class="o"></b><b>S</b></span></h1>`;
+const brand = () => `<h1 class="brand" aria-label="${NAME}"><span aria-hidden="true">${[..."GELEC"].map((ch) => `<b>${ch}</b>`).join("")}<b class="o"></b><b>5</b></span></h1>`;
 const logo = () => `<span class="logo" role="img" aria-label="${NAME}">${[...NAME].map((ch) => `<b aria-hidden="true">${ch}</b>`).join("")}</span>`;
 const purseBtn = () => `<button type="button" class="pursebtn" data-do="shop" aria-label="${T.openShop}. ${T.coins(stats.coins)}">${coin()}<b>${stats.coins}</b></button>`;
 const portrait = (l) => `<span class="ava">${jelly(l.avatar, 0, { gear: l.gear, label: "" })}</span>`;
@@ -1028,7 +1028,7 @@ function openSettings() {
     <div class="opt"><b>${T.desk}</b><div class="seg desks" role="group" aria-label="${T.desk}">${DESKS.map((k) => `<button data-do="desk" data-v="${k}" aria-pressed="${desk() === k}"><i class="mini ${k}" aria-hidden="true">${"<u></u>".repeat(5)}</i>${T.desks[k]}</button>`).join("")}</div></div>
     ${clockRows()}
     ${blockedRows()}
-    <div class="menu"><button data-do="tutorial">${T.how}</button><button data-do="rules">${T.rules}</button></div>
+    <div class="menu"><button data-do="tutorial">${T.how}</button><button data-do="rules">${T.rules}</button>${shell?.hasChoices?.() ? `<button data-do="adchoices">${T.adChoices}</button>` : ""}</div>
     <p class="hint terms"><a href="privacidade.html#${lang()}" target="_blank" rel="noopener">${T.privacy}</a></p>`);
   dlg.scrollTop = at;
 }
@@ -1053,7 +1053,7 @@ function tell(msg) {
 let tab = "gear", asking = "", paying = false;
 function openShop() {
   const at = dlg.open && dlg.dataset.kind === "loja" ? dlg.scrollTop : 0;
-  open("loja", `${shopPage({ tab, asking, look, lang: lang(), ...stats })}`);
+  open("loja", `${shopPage({ tab, asking, look, lang: lang(), ...stats, video: videoSlot() })}`);
   dlg.scrollTop = at;
 }
 /** Veste ou tira. No mesmo lugar do corpo cabe um só: o novo substitui o antigo. */
@@ -1085,11 +1085,52 @@ async function buy(id) {
   if (dlg.open && dlg.dataset.kind === "loja") { openShop(); $(`[data-ware="${id}"]`, dlg)?.classList.add("fresh"); $(".till .purse", dlg)?.classList.add("bump"); }
   toast(said);
 }
+// ---------- vídeo com prêmio, só no app ----------
+// Nada de anúncio é carregado antes de a pessoa tocar no botão, e nunca com partida em andamento ou sala à espera.
+let filming = false;
+const videoSlot = () => (shell?.video && (!S || S.phase === "over") ? videoRow({ videos: stats.videos ?? 3, loading: filming }) : "");
+function showVideo(on) {
+  filming = on;
+  if (dlg.open && dlg.dataset.kind === "loja") return openShop();
+  for (const el of document.querySelectorAll("[data-video]")) el.outerHTML = videoSlot();
+}
+async function watchVideo() {
+  if (filming) return;
+  showVideo(true);
+  try { await wallet(); } catch { showVideo(false); return toast(T.noConn); }
+  if (!stats.videos) { showVideo(false); return toast(T.err.videoLimit); }
+  shell.video();
+}
+/** O app chama no fim: "won" (viu até o fim), "skip" (fechou antes) ou "none" (não havia vídeo). */
+window.gelecosVideo = (how) => { videoDone(how); return true; };
+async function videoDone(how) {
+  if (how !== "won") { showVideo(false); return toast(how === "skip" ? T.videoSkip : T.videoNone); }
+  let left = filming ? stats.videos : null, said = T.noConn; // sem `filming`, a página recarregou durante o vídeo
+  for (let tries = 0; tries < 6; tries++) {
+    try {
+      if (left === null) { await wallet(); left = stats.videos; }
+      await wallet(undefined, left);
+      if (wanted) wanted.pass = store.get("passe");
+      said = T.videoWon;
+      break;
+    } catch (err) {
+      if (T.err[err.message]) { said = T.err[err.message]; break; }
+      await new Promise((ok) => setTimeout(ok, 1500));
+    }
+  }
+  showVideo(false);
+  const shown = $("#coins .purse b");
+  if (shown) shown.textContent = stats.coins;
+  if (said === T.videoWon) sfx("coin");
+  render();
+  toast(said);
+}
+
 /** As moedas da partida caem uma linha por vez, e o saldo sobe junto. */
 function payday() {
   const box = $("#coins");
   if (!box) return;
-  put("#coins", haul(gain, stats.coins));
+  put("#coins", haul(gain, stats.coins, videoSlot()));
   if (!gain || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const rows = [...box.querySelectorAll(".earn")], shown = $(".purse b", box);
   let sum = stats.coins - rows.reduce((n, el) => n + Number(el.dataset.n), 0);
@@ -1156,6 +1197,7 @@ const DO = {
   rules: openRules, settings: openSettings, people: openPeople, person: (d) => openPerson(Number(d.id)),
   report: (d) => tell({ t: "report", id: Number(d.id), why: d.why }), block: (d) => tell({ t: "block", id: Number(d.id) }),
   unblock(d) { store.set("bloqueados", blocked().filter((b) => b.tag !== d.tag)); if (wanted) wanted.mute = blocked().map((b) => b.tag); openSettings(); }, history: openHistory, share, wake,
+  video: watchVideo, adchoices: () => shell.choices(),
   shop(d) { asking = ""; if (d.tab) tab = d.tab; openShop(); },
   shoptab(d) { tab = d.tab; asking = ""; dlg.scrollTop = 0; openShop(); },
   buy: (d) => buy(d.id),

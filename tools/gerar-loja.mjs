@@ -19,7 +19,7 @@ window.draw = async (kind, size) => {
   const art = document.querySelector("#art");
   if (kind === "destaque") {
     art.style.cssText = "width:1024px;height:500px;background:" + SKY;
-    art.innerHTML = '<div style="position:absolute;left:0;right:0;top:24px;display:flex;justify-content:center;font-size:138px"><h1 class="brand" style="margin:0;font-size:165px"><span><b>G</b><b>E</b><b>L</b><b>E</b><b>C</b><b class="o"></b><b>S</b></span></h1></div>'
+    art.innerHTML = '<div style="position:absolute;left:0;right:0;top:24px;display:flex;justify-content:center;font-size:138px"><h1 class="brand" style="margin:0;font-size:165px"><span><b>G</b><b>E</b><b>L</b><b>E</b><b>C</b><b class="o"></b><b>5</b></span></h1></div>'
       + [[0, "feliz", 172, 60, 34], [2, "curioso", 184, 238, 14], [1, "feliz", 214, 405, -4], [4, "normal", 184, 602, 14], [3, "sapeca", 172, 792, 34]].map(([c, m, w, x, y]) => one(c, m, w, "left:" + x + "px;bottom:" + -y + "px")).join("");
   } else {
     // "frente" segue a área segura dos ícones do Android; os outros são quadrados cheios.

@@ -18,19 +18,22 @@ function card(good, { coins, owned, look, lang, asking }) {
   return `<li class="ware ${own ? "own" : ""} ${on ? "on" : ""}" data-ware="${good.id}">${art}<b>${label[0].toUpperCase()}${label.slice(1)}</b><small>${own ? (good.price ? T.mine : T.free) : coins < good.price ? T.lack(good.price - coins) : isWall ? "&nbsp;" : T.forWho(T.colors[good.c])}</small>${act}</li>`;
 }
 
+/** Vídeo com prêmio (só no app): a pessoa escolhe ver, e a linha diz antes o que ela ganha. `state.loading`: procurando um. */
+export const videoRow = ({ videos, loading }) => `<div class="video" data-video>${videos ? `<button class="btn small" data-do="video" ${loading ? "disabled" : ""}><span>▶ ${loading ? T.videoLoad : T.video}</span>${coin()}</button><small>${T.videoLeft(videos)}</small>` : `<small>${T.err.videoLimit}</small>`}</div>`;
+
 /** `tab`: "gear" ou "wall"; `asking`: item à espera do segundo toque, que confirma a compra. */
 export function shopPage(state) {
   const { tab, coins } = state, cheap = (a, b) => (a.price ?? 99) - (b.price ?? 99), list = [...(tab === "wall" ? WALLS : ITEMS)].sort(cheap);
-  return `<header class="till"><h2>${T.shop}</h2>${purse(coins)}<button class="icon" data-do="close" aria-label="${T.close}" title="${T.close}">✕</button></header><p class="hint">${T.shopSay} ${T.howEarn}</p>
+  return `<header class="till"><h2>${T.shop}</h2>${purse(coins)}<button class="icon" data-do="close" aria-label="${T.close}" title="${T.close}">✕</button></header><p class="hint">${T.shopSay} ${T.howEarn}</p>${state.video}
     <div class="seg tabs" role="group" aria-label="${T.shop}">${[["gear", T.gearTab], ["wall", T.wallTab]].map(([k, t]) => `<button data-do="shoptab" data-tab="${k}" aria-pressed="${tab === k}">${t}</button>`).join("")}</div>
     <ul class="wares">${list.map((good) => card(good, state)).join("")}</ul>`;
 }
 
 const toShop = () => `<button class="btn small sun" data-do="shop">${T.shop}</button>`;
 /** Moedas ganhas na partida: uma linha por motivo, que cai com um tilintar. */
-export function haul(gain, coins) {
-  if (!gain) return `<div class="haul"><p class="total"><span>${T.balance}</span>${purse(coins)}${toShop()}</p></div>`;
+export function haul(gain, coins, video) {
+  if (!gain) return `<div class="haul"><p class="total"><span>${T.balance}</span>${purse(coins)}${toShop()}</p>${video}</div>`;
   const rows = [[gain.play, T.earnPlay], [gain.win, T.earnWin], [gain.beat, T.earnBeat(gain.beat)]].filter(([n]) => n);
   return `<div class="haul">${rows.map(([n, text], i) => `<p class="earn" data-n="${n}" style="animation-delay:${0.5 + i * 0.5}s"><span>${text}</span><b>+${n}</b>${coin()}</p>`).join("")}
-    <p class="total"><span>${T.newBalance}</span>${purse(coins)}${toShop()}</p></div>`;
+    <p class="total"><span>${T.newBalance}</span>${purse(coins)}${toShop()}</p>${video}</div>`;
 }

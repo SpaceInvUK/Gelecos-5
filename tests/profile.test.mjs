@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { deal } from "./deal.mjs";
 import { act, addPlayer, newRoom, viewFor } from "../lib/game.mjs";
 import { readPass, signPass } from "../lib/pass.mjs";
-import { credit, empty, modern, purchase } from "../lib/wallet.mjs";
+import { credit, empty, modern, purchase, video, videosLeft } from "../lib/wallet.mjs";
 import { GOODS, ITEMS, WALLS, cleanLook, earned } from "../public/gear.js";
 import { candidates } from "../public/deduce.js";
 import { MOODS, dotsOf, jelly } from "../public/jelly.js";
@@ -134,4 +134,17 @@ test("a ajuda Rookie elimina tudo o que é impossível e nunca o número certo",
       room.players[0].tiles.forEach((t, i) => assert.ok(got[i].includes(t)));
     }
   }
+});
+
+test("vídeo com prêmio: 1 moeda, 3 por dia, e pedido repetido não paga duas vezes", () => {
+  let w = empty();
+  for (const left of [3, 3, 2, 1]) w = video(w, left, 100);
+  assert.equal(w.coins, 3);
+  assert.equal(videosLeft(w, 100), 0);
+  assert.throws(() => video(w, 0, 100), /videoLimit/);
+  assert.deepEqual(readPass("p1", signPass("p1", w)), w, "o limite vai no passe: servidor reiniciado não zera a conta");
+  assert.equal(video(w, 9, 101), w);
+  assert.equal(video(w, "3", 101), w);
+  assert.equal(video(w, 3, 101).coins, 4, "no dia seguinte, recomeça");
+  assert.equal(credit(w, "m", { coins: 1 }).ads, w.ads);
 });

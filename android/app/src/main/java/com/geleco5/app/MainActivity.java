@@ -1,4 +1,4 @@
-package com.gelecos.app;
+package com.geleco5.app;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
@@ -47,12 +47,16 @@ public class MainActivity extends Activity {
     private TextView say;
     private Button again;
     private boolean broken;
+    private Videos videos;
+    /** Resultado de um vídeo que a página ainda não recebeu. */
+    private String news;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         homes.add(Uri.parse(BuildConfig.SITE).getHost());
         root = new FrameLayout(this);
         root.setBackgroundColor(getColor(R.color.ceu));
+        videos = new Videos(this, how -> { news = how; tell(); });
         web = new WebView(this);
         setUp(web);
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
@@ -136,7 +140,7 @@ public class MainActivity extends Activity {
         if (broken) return;
         web.evaluateJavascript("!!document.querySelector('#app')", yes -> {
             if (broken || isDestroyed()) return;
-            if ("true".equals(yes)) { clock.removeCallbacksAndMessages(null); cover.setVisibility(View.GONE); }
+            if ("true".equals(yes)) { clock.removeCallbacksAndMessages(null); cover.setVisibility(View.GONE); tell(); }
             else clock.postDelayed(this::look, 250);
         });
     }
@@ -147,6 +151,12 @@ public class MainActivity extends Activity {
         say.setText(R.string.sem_rede);
         again.setVisibility(View.VISIBLE);
         clock.postDelayed(this::reload, RETRY);
+    }
+
+    /** Conta ao jogo como terminou o vídeo. Se a página estiver recarregando, espera por ela: a moeda não se perde. */
+    private void tell() {
+        if (news == null || isDestroyed()) return;
+        web.evaluateJavascript("!!(window.gelecosVideo && gelecosVideo('" + news + "'))", heard -> { if ("true".equals(heard)) news = null; });
     }
 
     private boolean trusted(Uri uri) { return SCHEME.equals(uri.getScheme()) && homes.contains(uri.getHost()); }
@@ -190,6 +200,9 @@ public class MainActivity extends Activity {
             if (key != null && key.matches("[a-z]{1,20}") && value != null && value.length() < 20_000) box.edit().putString(key, value).apply();
         }
         @JavascriptInterface public String kept(String key) { return box.getString(key, null); }
+        @JavascriptInterface public void video() { runOnUiThread(videos::watch); }
+        @JavascriptInterface public boolean hasChoices() { return videos.hasChoices(); }
+        @JavascriptInterface public void choices() { runOnUiThread(videos::choices); }
         @JavascriptInterface public void share(String text) {
             Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);
             runOnUiThread(() -> startActivity(Intent.createChooser(send, null)));

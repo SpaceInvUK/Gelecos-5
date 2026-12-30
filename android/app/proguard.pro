@@ -1,2 +1,2 @@
 # O jogo chama estes métodos pelo nome.
--keepclassmembers class com.gelecos.app.** { @android.webkit.JavascriptInterface <methods>; }
+-keepclassmembers class com.geleco5.app.** { @android.webkit.JavascriptInterface <methods>; }

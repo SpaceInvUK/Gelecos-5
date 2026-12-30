@@ -9,16 +9,17 @@ if (project.hasProperty("chave")) file(project.property("chave")).withInputStrea
 def host = new URI(config.site).host
 
 android {
-    namespace "com.gelecos.app"
+    namespace "com.geleco5.app"
     compileSdk 36
     defaultConfig {
-        applicationId "com.gelecos.app"
+        applicationId "com.geleco5.app"
         minSdk 24
         targetSdk 36
         versionCode config.versionCode as int
         versionName config.versionName
         buildConfigField "String", "SITE", "\"${config.site}\""
-        manifestPlaceholders = [host: host]
+        buildConfigField "String", "VIDEO", "\"${config.adsVideo}\""
+        manifestPlaceholders = [host: host, adsApp: config.adsApp]
     }
     buildFeatures { buildConfig true }
     signingConfigs {
@@ -30,6 +31,8 @@ android {
         }
     }
     buildTypes {
+        // Versão de desenvolvimento: sempre com anúncios de teste. Tocar nos verdadeiros pode suspender a conta.
+        debug { buildConfigField "String", "VIDEO", '"ca-app-pub-3940256099942544/5224354917"' }
         release {
             minifyEnabled true
             shrinkResources true
@@ -41,4 +44,9 @@ android {
     lint { abortOnError true }
     // O idioma é escolhido dentro do jogo: todos os textos vão em todos os aparelhos.
     bundle { language { enableSplit = false } }
+}
+
+dependencies {
+    implementation "com.google.android.gms:play-services-ads:25.4.0"
+    implementation "com.google.android.ump:user-messaging-platform:4.0.0"
 }
