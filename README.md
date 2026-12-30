@@ -18,7 +18,8 @@ Português, italiano e inglês. Cada aparelho segue o próprio idioma, mesmo com
 - **Relógio**: 30 segundos para pegar os 5 da preparação (depois o computador completa). A vez tem três tempos, todos em
   `TIMES` (`lib/game.mjs`): 30 segundos com a mesa livre para riscar e pensar, 15 para escolher o geleco na multidão (depois
   o computador escolhe) e 2 minutos para pedir a dica (depois a vez passa). Bots não têm relógio.
-- **Relógios à escolha**: nas Configurações dá para mudar os três tempos ou desligar tudo. Valem para a sala de quem a criou
+- **Relógios à escolha**: nas Configurações dá para mudar os três tempos ou desligar tudo. Valem para a sala de quem a criou,
+  e uma mudança no meio da partida só entra na próxima
   (`CLOCKS` em `lib/game.mjs`). Sem relógio, quem cai na preparação é completado pelo computador; na vez, alguém pode pular.
 - **O que fazer agora**: a faixa numera os passos da vez (1/3, 2/3, 3/3) e uma linha na prancheta traduz a última dica em "o
   que riscar" (`lesson` em `public/app.js`). Desliga nas Configurações. "Treinar contra 1 bot" abre uma partida sem relógio.
@@ -27,6 +28,14 @@ Português, italiano e inglês. Cada aparelho segue o próprio idioma, mesmo com
   isso a sites).
 - **Multidão**: um boneco para cada geleco que ainda resta, todos andando livres para qualquer lado. A cada pulo, cada
   um prefere um canto mais vazio, e por isso não se juntam num lugar só (`public/crowd.js`). Sem WebGL, usa a versão 2D; com "reduzir movimento" ligado no aparelho, quase não há animação.
+- **Ordem que vai e volta**: A B C, depois C B A, depois A B C (`nextTurn` em `lib/game.mjs`). Quem já não joga é pulado.
+- **Declaração certa**: abre 1 segundo para os outros também declararem; tudo é revelado junto no fim, e quem mais acertar empata.
+- **Próximas colocações**: com 3 ou 4 jogadores, quem não errou vota por 30 segundos e continua se quiser (precisa de 2, um deles
+  gente). O relógio da vez fica parado e volta de onde estava. Sobrar porque os outros erraram ou saíram dá a colocação; porque
+  desistiram na votação, não. Se só restarem bots, acaba.
+- **Relógio final**: sem gelecos na multidão nem no meio, todos têm 60 segundos para declarar, mesmo com os relógios desligados.
+- **Quem cai na própria vez**: o relógio espera até 15 segundos por queda e 30 na partida (`GRACE`). O servidor pergunta a cada 3
+  segundos se a pessoa da vez ainda está lá, e percebe em uns 10 quando o sinal some calado.
 - **Declarar**: o botão "Já sei" fica na prancheta. Ao preencher o quinto palpite, uma janela oferece declarar ou conferir.
 - **Meio da mesa**: cada peça aparece uma vez só, e uma vaga pulsante mostra onde o próximo geleco vai cair e ficar.
 - **Nunca tela em branco**: se o 3D falhar ou parar de desenhar, um vigia troca para a versão 2D; se nem ela desenhar,
@@ -41,13 +50,24 @@ Português, italiano e inglês. Cada aparelho segue o próprio idioma, mesmo com
 - **Bots** completam a mesa para 2, 3 ou 4, até para quem joga sozinho, e cedem o lugar quando chega alguém.
 - **Fim de partida** com medalhas, tempo, rodadas, peças reais, chutes e números de cada pessoa.
 - **Sons** feitos na hora pelo navegador, sem arquivos de áudio: uma voz para cada cor e um efeito para cada ação, com botão para desligar em todas as telas.
-- **Modo Rookie**: o computador risca, em amarelo, o que já dá para eliminar, e os outros veem o selo.
+- **Modo Rookie**: o computador risca, em amarelo, o que já dá para eliminar, e os outros veem o selo. Quem cria a sala escolhe:
+  ninguém (Classic), cada um decide (Mixed, o de fábrica) ou todos (Rookie). Fica travado do começo ao fim da partida.
 - **Tutorial** de 4 passos logo antes da partida, com "não mostrar de novo". Reabre pelo menu.
 
 ## Moedas e loja
 
-Partida até o fim vale 1 moeda. Quem vence ganha mais 1, e mais 1 por pessoa derrotada (bots contam): 3 moedas em dupla,
-4 em trio, 5 em quarteto. Quem sai no meio não ganha.
+Partida até o fim vale 1 moeda. Quem vence ganha mais 1; quem se classifica, mais 1 por pessoa que ficou abaixo (bots não contam):
+
+| Pessoas | 1º | 2º | 3º | 4º |
+|---|---|---|---|---|
+| 2 | 3 | 1 | | |
+| 3 | 4 | 2 | 1 | |
+| 4 | 5 | 3 | 2 | 1 |
+
+Uma pessoa só contra bots é treino: 1 moeda, vencendo ou não. Empatados não contam um ao outro. A colocação é paga na hora; a
+moeda de participação, a partir do 1º lugar, para quem terminou a sua parte e está conectado. Quem abandona a disputa não ganha
+nada, mas conta como derrotado. Se todos saírem na preparação, quem ficou leva 1 moeda, sem vitória. A conta é `settle` em
+`lib/game.mjs`.
 
 A loja tem 20 acessórios, 4 para cada cor, e 10 fundos artísticos; outros 8 fundos são de graça. Preços e catálogo ficam em
 `public/gear.js`: mude `price` para mudar um preço, ou acrescente um item em `ITEMS` ou `WALLS`. Os fundos da loja são
@@ -86,7 +106,9 @@ Os bots (`lib/bots.mjs`) só usam o que uma pessoa veria naquele lugar. Quem cri
 
 - **Fácil**: deixa passar números, esquece dicas e às vezes declara em dúvida. É o do treino.
 - **Normal**: mais atento, chuta menos.
-- **Esperto**: quase não se distrai, escolhe a melhor pergunta e declara fora da vez quando tem certeza.
+- **Esperto**: quase não se distrai, escolhe a melhor pergunta e declara mais rápido.
+
+Todos podem declarar fora da vez, como as pessoas; muda o tempo que levam para conferir e quanto se enganam.
 
 Cada partida terminada vira uma linha curta (`lib/diary.mjs`): rodadas, duração, tipo de dica, riscos, declarações e tempo por
 turno. Não há nome, sala nem aparelho. As médias ficam abertas em `/api/dados`, e os bots se ajustam a elas a partir de 8
@@ -110,10 +132,12 @@ Quando o token vencer, gere outro e troque o valor.
 | `jogadores`, `bots` | tamanho da mesa e quantos eram bots |
 | `nivel` | nível dos bots; vazio sem bots |
 | `relogio` | `padrao`, `desligado` ou os segundos escolhidos: riscar-escolher-dica |
+| `modo` | Rookie da sala: `classic`, `mixed` ou `rookie` |
 | `rodadas`, `segundos` | duração |
-| `fim` | `acertou` ou `sobrou` (os outros erraram ou saíram) |
+| `fim` | `acertou` , `sobrou` (os outros erraram ou saíram), `tempo` (acabou o relógio final) ou `so_bots` |
 | `ordem` | 1 = quem começou |
 | `quem`, `rookie`, `venceu` | `pessoa` ou `bot`, modo Rookie, resultado |
+| `lugar` | colocação; vazio sem colocação |
 | `declarou` | `certo`, `errado`, `nao` ou `saiu` |
 | `turnos`, `segundos_por_turno` | quanto jogou e quanto demorou |
 | `dicas_posicao`, `dicas_pontinhos`, `riscos` | o que usou (riscos fica vazio se o aparelho não contou) |

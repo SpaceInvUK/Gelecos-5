@@ -2,15 +2,15 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { act, addPlayer, newRoom } from "../lib/game.mjs";
 import { Journal, rows } from "../lib/journal.mjs";
-import { deal } from "./deal.mjs";
+import { deal, settleDown } from "./deal.mjs";
 
 const ctx = { isOnline: () => true, canSkip: false, now: Date.UTC(2026, 11, 29) };
 function finished() {
   const room = newRoom("TEST", 0), a = addPlayer(room, "a", "Fulana Secreta"), b = addPlayer(room, "b", "Beltrano");
   act(room, a.id, "start", {}, ctx);
   deal(room, a.id, ctx.now);
-  act(room, b.id, "declare", { nums: b.tiles }, { ...ctx, now: ctx.now + 60_000 });
-  return room;
+  act(room, b.id, "declare", { nums: b.tiles }, { ...ctx, now: ctx.now + 59_000 });
+  return settleDown(room);
 }
 
 test("cada partida vira uma linha por jogador, sem nada pessoal", () => {

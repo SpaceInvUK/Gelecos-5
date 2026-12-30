@@ -4,7 +4,7 @@ import { deal } from "./deal.mjs";
 import { act, addPlayer, newRoom, viewFor } from "../lib/game.mjs";
 import { readPass, signPass } from "../lib/pass.mjs";
 import { credit, empty, modern, purchase } from "../lib/wallet.mjs";
-import { GOODS, ITEMS, WALLS, cleanLook } from "../public/gear.js";
+import { GOODS, ITEMS, WALLS, cleanLook, earned } from "../public/gear.js";
 import { candidates } from "../public/deduce.js";
 import { MOODS, dotsOf, jelly } from "../public/jelly.js";
 
@@ -25,9 +25,13 @@ test("só se usa o que foi comprado, um por lugar em cada cor, e os outros veem"
   assert.deepEqual([a.look.gear, a.look.wall], [[], "liso"], "o cliente não inventa compras");
 });
 
-test("moedas: 1 por jogar; quem vence ganha mais 1, e mais 1 por derrotado", () => {
-  assert.equal(credit(empty(), "x", false, 4).coins, 1);
-  for (const [people, coins] of [[2, 3], [3, 4], [4, 5]]) assert.equal(credit(empty(), "x", true, people).coins, coins);
+test("moedas: 1 por jogar; a colocação soma as pessoas que ficaram abaixo; bots e treino não rendem mais", () => {
+  const total = (place, humans, above = place) => { const { win, beat } = earned(place, humans, above); return 1 + win + beat; };
+  assert.deepEqual([2, 3, 4].map((n) => Array.from({ length: n }, (_, i) => total(i + 1, n))), [[3, 1], [4, 2, 1], [5, 3, 2, 1]]);
+  assert.deepEqual([total(1, 4, 2), total(3, 4)], [4, 2], "empate em 1º entre dois");
+  assert.equal(total(1, 1), 1, "treino");
+  const once = credit(empty(), "x", { coins: 4, won: true }), twice = credit(once, "x", { coins: 1, fresh: false });
+  assert.deepEqual([twice.coins, twice.games, twice.wins, twice.rev], [5, 1, 1, 2]);
 });
 
 test("compra: desconta o preço, uma vez só, e nunca fica devendo", () => {
@@ -75,19 +79,25 @@ test("personalização inválida cai no padrão", () => {
   }
 });
 
-test("o selo Rookie não sai no meio da partida, mas sai na próxima", () => {
-  const room = newRoom("TEST", 0);
-  const a = addPlayer(room, "a", "Ana", { look: { rookie: true } });
-  addPlayer(room, "b", "Bia");
-  act(room, a.id, "start", {}, ctx);
-  deal(room);
-  act(room, a.id, "look", { look: { rookie: false, avatar: 2 } }, ctx);
-  assert.equal(a.look.rookie, true);
-  assert.equal(a.look.avatar, 2);
-  act(room, a.id, "declare", { nums: a.tiles }, ctx);
-  act(room, a.id, "again", {}, ctx);
-  act(room, a.id, "look", { look: { rookie: false } }, ctx);
-  assert.equal(a.look.rookie, false);
+test("modo da sala: Rookie para ninguém, para todos ou à escolha, travado no começo", () => {
+  const room = newRoom("TEST", 0), a = addPlayer(room, "a", "Ana", { look: { rookie: true } }), b = addPlayer(room, "b", "Bia");
+  const seen = () => viewFor(room, b.id, ctx).players.map((p) => p.look.rookie);
+  assert.deepEqual(seen(), [true, false]);
+  assert.throws(() => act(room, b.id, "mode", { mode: "rookie" }, ctx), /hostMode/);
+  assert.throws(() => act(room, a.id, "mode", { mode: "outro" }, ctx), /notNow/);
+  for (const [mode, want] of [["classic", [false, false]], ["rookie", [true, true]], ["mixed", [true, false]]]) {
+    act(room, a.id, "mode", { mode }, ctx);
+    act(room, a.id, "start", {}, ctx);
+    deal(room);
+    assert.deepEqual(seen(), want, mode);
+    act(room, b.id, "look", { look: { rookie: true } }, ctx);
+    act(room, a.id, "look", { look: { rookie: false, avatar: 2 } }, ctx);
+    assert.deepEqual(seen(), want, "ninguém muda no meio");
+    assert.throws(() => act(room, a.id, "mode", { mode }, ctx), /notNow/);
+    act(room, a.id, "declare", { nums: [1, 2, 3, 4, 60] }, ctx);
+    act(room, a.id, "again", {}, ctx);
+    act(room, a.id, "look", { look: { rookie: true } }, ctx); act(room, b.id, "look", { look: { rookie: false } }, ctx);
+  }
 });
 
 // Força bruta: um número é possível se existe uma fila completa que respeita todas as dicas.
@@ -115,8 +125,7 @@ test("a ajuda Rookie elimina tudo o que é impossível e nunca o número certo",
     for (let turn = 0; turn < 26 && room.step !== "final"; turn++) {
       const p = room.players[room.turn];
       if (room.step === "reveal") act(room, p.id, "reveal", { color: room.supply.findIndex((s) => s.length) }, ctx);
-      const by = viewFor(room, p.id, ctx).neighbors[0];
-      act(room, p.id, "ask", { n: room.table[turn % room.table.length], kind: (turn + round) % 3 ? "pos" : "cmp", slot: turn % 5, by }, ctx);
+      act(room, p.id, "ask", { n: room.table[turn % room.table.length], kind: (turn + round) % 3 ? "pos" : "cmp", slot: turn % 5 }, ctx);
       if (turn % 6 !== 5) continue;
       const v = viewFor(room, 1, ctx), me = v.players[0];
       const seen = [...v.table, ...v.players.slice(1).flatMap((q) => q.tiles.map((t) => t.n)), ...v.players.flatMap((q) => [...q.slots.flat(), ...q.cmp.flat().map((h) => h.n)])];

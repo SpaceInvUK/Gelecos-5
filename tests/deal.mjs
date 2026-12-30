@@ -9,3 +9,10 @@ export function deal(room, first, now = Date.now()) {
   }
   return room;
 }
+
+/** Passa pela janela de 1 segundo da declaração certa (e, se `no`, deixa a votação acabar sem ninguém querer continuar). */
+export function settleDown(room, no = true) {
+  if (room.step === "check") expire(room, { now: room.due });
+  if (no && room.step === "vote") expire(room, { now: room.due });
+  return room;
+}

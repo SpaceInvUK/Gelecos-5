@@ -15,14 +15,14 @@ function best(list, value, least = 1) {
 }
 
 export function medals(S) {
-  const all = S.players.filter((p) => p.tally), won = all.find((p) => p.id === S.winnerId), played = all.filter((p) => p.tally.turns > 1), M = T.medals, out = [];
+  const all = S.players.filter((p) => p.tally), champs = all.filter((p) => p.place === 1), played = all.filter((p) => p.tally.turns > 1), M = T.medals, out = [];
   const give = (icon, found, title, text) => { if (found) out.push({ icon, title, who: found.who.map((p) => (p.id === S.me ? T.you : esc(p.name))).join(" + "), text }); };
-  if (won && S.winReason === "exact") give("🧠", { who: [won] }, M.brain[0], M.brain[1](Math.max(1, won.tally.turns)));
+  if (champs.length && S.winReason === "exact") give("🧠", { who: champs }, M.brain[0], M.brain[1](Math.max(1, champs[0].tally.turns)));
   const pen = best(all, (p) => p.tally.x ?? 0), pos = best(all, (p) => p.tally.pos), cmp = best(all, (p) => p.tally.cmp);
   give("🌪️", pen, M.pen[0], M.pen[1](pen?.top));
   give("🧭", pos, M.pos[0], M.pos[1](pos?.top));
   give("🔎", cmp, M.cmp[0], M.cmp[1](cmp?.top));
-  const near = best(all.filter((p) => p !== won), right, 2);
+  const near = best(all.filter((p) => right(p) < 5), right, 2);
   give("🤏", near, M.near[0], M.near[1](near?.top));
   if (played.length > 1) {
     const quick = best(played, (p) => 1e7 - Math.round(slow(p) / 100)), long = best(played, (p) => p.tally.slow, 8000);
@@ -39,9 +39,9 @@ export function endStats(S) {
   const fact = (value, name) => `<div><b>${value}</b><small>${name}</small></div>`;
   return `<div class="facts">${fact(clock(S.ms), T.st.time)}${fact(rounds, T.st.rounds(rounds))}${fact(turns, T.st.turns(turns))}</div>
     <h3>${T.st.medals}</h3><ul class="medals">${medals(S).map((m) => `<li><i aria-hidden="true">${m.icon}</i><span><b>${m.title}</b><strong>${m.who}</strong><small>${m.text}</small></span></li>`).join("")}</ul>
-    <h3>${T.st.each}</h3>${[...all].sort((a, b) => (b.id === S.winnerId) - (a.id === S.winnerId)).map((p) => `<section class="sheet"><h4>${p.id === S.winnerId ? "🏆 " : ""}${p.id === S.me ? T.you : esc(p.name)}${p.bot ? " 🤖" : ""}</h4>
+    <h3>${T.st.each}</h3>${[...all].sort((a, b) => (a.place || 9) - (b.place || 9)).map((p) => `<section class="sheet"><h4>${p.place === 1 ? "🏆 " : p.place && S.players.length > 2 ? `${["🥈", "🥉", "4º"][p.place - 2]} ` : ""}${p.id === S.me ? T.you : esc(p.name)}${p.bot ? " 🤖" : ""}</h4>
       <p><small>${T.st.real}</small><span>${p.tiles.map((t) => chip(t.n)).join("")}</span></p>
-      ${p.guess && p.id !== S.winnerId ? `<p><small>${T.st.guess}</small><span>${p.guess.map((n, i) => chip(n, "", n === p.tiles[i].n ? "" : "miss")).join("")}</span></p>` : ""}
+      ${p.guess && right(p) < 5 ? `<p><small>${T.st.guess}</small><span>${p.guess.map((n, i) => chip(n, "", n === p.tiles[i].n ? "" : "miss")).join("")}</span></p>` : ""}
       ${p.tally.got.length ? `<p><small>${T.st.got}</small><span class="tiny">${p.tally.got.map((n) => chip(n)).join("")}</span></p>` : ""}
       <div class="facts">${fact(p.tally.pos, T.st.pos)}${fact(p.tally.cmp, T.st.cmp)}${fact(p.tally.x ?? "–", T.st.x)}${fact(clock(slow(p)), T.st.avg)}</div></section>`).join("")}`;
 }

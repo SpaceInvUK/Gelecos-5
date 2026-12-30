@@ -2,6 +2,10 @@
 
 29 de dezembro de 2026. Nenhuma regra foi mudada por causa deste relatório.
 
+**Atualização, 30 de dezembro de 2026:** a ordem passou a ir e voltar a cada rodada. Em 900 a 1.500 partidas simuladas entre
+jogadores perfeitos, o último passou de 44% para 49% (2 jogadores), de 27% para 34% (3) e de 18% para 24% (4). As outras regras
+novas estão no README; o texto abaixo descreve o jogo de antes.
+
 **Decisões depois da leitura:** a regra de quem começa fica como está. Os três níveis de bot foram feitos. Os números sobre
 bots daqui para baixo são do nível Fácil, o único que existia.
 

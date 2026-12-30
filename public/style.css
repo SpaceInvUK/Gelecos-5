@@ -607,3 +607,13 @@ dialog[data-kind=fim] { text-align: center; } dialog[data-kind=fim] .row { justi
 .mini.classico { grid-template: 15px 1fr 1fr / 1fr 1fr; } .mini.classico u:first-child { grid-column: 1 / -1; }
 .classico .cell.x { background: #4b3d78; color: #b5a8da; --cut: #fff; } .classico .cell.s { background: #e3e6ee; color: #7f8598; --cut: #8a90a6; } .classico .cell.auto { background: #ffeaa0; color: #96761a; --cut: #d9a514; }
 @media (max-width: 380px) { .desks button { padding-inline: 4px !important; font-size: 14px; min-width: 0; } }
+
+/* Votação e pódio com colocações. */
+dialog .ask { display: flex; align-items: center; gap: 10px; } .ask .clock { flex: none; }
+.podium small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; } .podium small b { font: inherit; font-weight: 800; background: none; border: 0; padding: 0; }
+.podium > .melt { flex: 1 1 0; } .podium .melt .jelly { max-width: 100%; } .podium.tie .champ { width: 104px; } .podium.tie .champ .jelly { width: 88px; }
+@media (max-width: 480px) { .podium { gap: 3px; } .podium .champ { width: 112px; } .podium .champ .jelly { width: 98px; } .podium.tie .champ { width: 84px; } .podium.tie .champ .jelly { width: 74px; } .podium.tie .champ b { font-size: 15px; } }
+@media (orientation: landscape) and (max-height: 559px) { dialog[data-kind=voto] { padding-block: 12px; gap: 6px; } dialog[data-kind=voto] .parade { display: none; } dialog[data-kind=voto] h2 { font-size: 22px; } dialog[data-kind=voto] p { font-size: 14px; margin: 0; } dialog[data-kind=voto] .row { flex-wrap: nowrap; } dialog[data-kind=voto] .btn { width: auto; flex: 1; font-size: 17px; min-height: 48px; } }
+@media (max-width: 345px) { .podium.tie .champ { width: 70px; } .podium.tie .champ .jelly { width: 62px; } .podium small { font-size: 11.5px; padding-inline: 3px; } }
+.podium small { white-space: normal; text-align: center; line-height: 1.1; }
+dialog[data-kind=fim], dialog[data-kind=lugar] { overflow-x: hidden; }

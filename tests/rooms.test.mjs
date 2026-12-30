@@ -8,7 +8,7 @@ import { memoryStore } from "../lib/stores.mjs";
 
 const open = [];
 async function boot(store = memoryStore(), opts = {}) {
-  const rooms = new Rooms(store, { times: { wheel: 5, intro: 0, draft: 5, air: 0 }, ...opts });
+  const rooms = new Rooms(store, { times: { wheel: 5, intro: 0, draft: 5, air: 0, check: 60 }, ...opts });
   const server = createGameServer(rooms).listen(0);
   await once(server, "listening");
   open.push(() => { rooms.shutdown(); server.closeAllConnections(); server.close(); });
@@ -79,8 +79,8 @@ test("a partida sobrevive à troca de servidor e gravações concorrentes não s
   await mover.act("reveal", { color: 0 });
   await mover.state((x) => x.table.length === 6);
   // O outro servidor tem cache velho: precisa recarregar antes de aplicar.
-  const n = mover.s.table[0], by = mover.s.neighbors[0];
-  await mover.act("ask", { n, kind: "pos", by });
+  const n = mover.s.table[0];
+  await mover.act("ask", { n, kind: "pos" });
   await mover.state((x) => x.table.length === 5);
   await other.act("reveal", { color: 1 });
   const merged = await other.state((x) => x.table.length === 6);
@@ -197,8 +197,24 @@ test("a preparação anda sozinha pela rede, com bots, e o relógio joga por que
   assert.ok(!late.log.some((e) => ["pos", "cmp"].includes(e.t) && e.p === late.me), "ninguém pede a dica por ela");
 });
 
-test("bot esperto declara fora da vez, e o nível aparece para todos", async () => {
-  const { rooms, url } = await boot(memoryStore(), { botPace: 0.002, times: { wheel: 5, intro: 0, draft: 20, think: 60, turn: 5, clue: 60, show: 0, lag: 0, air: 0 } });
+test("caiu na própria vez: o relógio espera e volta com a pessoa; sinal mudo também conta", async () => {
+  const { url } = await boot(memoryStore(), { heyEvery: 40, heyAfter: 150 });
+  const { a, b, code } = await pair(url);
+  await a.act("start");
+  const s = await a.state((x) => x.phase === "play");
+  await b.state((x) => x.phase === "play");
+  const [turn, rest, key] = s.turnId === s.me ? [a, b, "ana"] : [b, a, "bia"];
+  turn.ws.close();
+  assert.equal((await rest.state((x) => x.pause)).pause.id, s.turnId);
+  const again = new Client(url, key);
+  await again.send({ t: "resume", code, hey: true }); // promete responder, mas fica mudo
+  assert.ok((await rest.state((x) => !x.pause && x.players.every((p) => p.online))).due > Date.now() + 20_000);
+  await again.until((m) => m.t === "hey");
+  assert.equal((await rest.state((x) => x.pause)).turnId, s.turnId, "o servidor percebeu sozinho");
+});
+
+test("bot declara fora da vez, e o nível aparece para todos", async () => {
+  const { rooms, url } = await boot(memoryStore(), { botPace: 0.002, times: { wheel: 5, intro: 0, draft: 20, think: 60, turn: 5, clue: 60, show: 0, lag: 0, air: 0, check: 5, vote: 20, final: 100 } });
   let loud = 0;
   for (let g = 0; g < 8 && !loud; g++) {
     const a = new Client(url, `ana${g}`);
@@ -206,9 +222,9 @@ test("bot esperto declara fora da vez, e o nível aparece para todos", async () 
     await a.act("bots", { total: 4, level: "esperto" });
     assert.equal((await a.state((s) => s.players.length === 4)).level, "esperto");
     await a.act("start");
-    let last = null;
-    const end = await a.state((s) => { if (s.phase === "over") return true; if (s.phase === "play") last = s; return false; });
-    if (end.winReason === "exact" && last.turnId !== end.winnerId) loud++;
+    let turn = 0;
+    const end = await a.state((s) => { if (s.phase === "over") return true; if (s.turnId) turn = s.turnId; return false; });
+    if (end.winReason === "exact" && turn && turn !== end.winnerId) loud++;
     a.ws.close();
   }
   assert.ok(loud > 0);

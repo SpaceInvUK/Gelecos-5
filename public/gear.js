@@ -28,11 +28,10 @@ export const WALLS = [
 /** Lugares do corpo, na ordem em que são desenhados. Um acessório por lugar em cada cor. */
 export const SLOTS = ["pes", "pescoco", "rosto", "cabeca"];
 
-// Moedas: 1 por jogar até o fim; quem vence ganha mais 1, e mais 1 por pessoa derrotada.
+// Moedas: 1 por jogar até o fim. Quem vence ganha mais 1; quem se classifica, mais 1 por pessoa que ficou abaixo. Bots não contam.
 export const PLAY_COIN = 1, WIN_COIN = 1, BEAT_COIN = 1;
-/** Quanto rende uma partida de `players` pessoas. */
-export const earned = (won, players) => ({ play: PLAY_COIN, win: won ? WIN_COIN : 0, beat: won ? (players - 1) * BEAT_COIN : 0 });
-export const sum = ({ play, win, beat }) => play + win + beat;
+/** Prêmio de uma colocação, sem a moeda de participação. `humans`: pessoas no começo; `above`: pessoas nesta colocação ou acima, com a própria. */
+export const earned = (place, humans, above) => (humans < 2 ? { win: 0, beat: 0 } : { win: place === 1 ? WIN_COIN : 0, beat: (humans - above) * BEAT_COIN });
 
 const INK = "#2a1c4a", LINE = `stroke="${INK}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"`;
 const both = (fn) => fn(-1) + fn(1);
