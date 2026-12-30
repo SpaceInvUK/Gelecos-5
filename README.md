@@ -12,7 +12,8 @@ Português, italiano e inglês. Cada aparelho segue o próprio idioma, mesmo com
 
 - **Perfil antes da sala**: nome, avatar, acessórios e fundo do perfil. O fundo também decora a área da pessoa na partida.
 - **Salas privadas e públicas**: a privada só abre com código ou QR code. A pública aparece na lista do site inteiro,
-  que mostra apenas quantas pessoas há (2/4), sem nomes. Quem fica 90 segundos desconectado antes da partida libera o lugar.
+  que mostra apenas quantas pessoas há (2/4), sem nomes, e não mostra código nem QR code em lugar nenhum (o servidor usa um
+  identificador interno). Quem fica 90 segundos desconectado antes da partida libera o lugar.
 - **Preparação**: uma roleta sorteia quem pega as 5 do meio; depois todos pegam os seus 5 ao mesmo tempo, um de cada cor,
   em 30 segundos; outra roleta diz quem começa. O resultado vem do servidor, e todos os aparelhos giram igual.
 - **Relógio**: 30 segundos para pegar os 5 da preparação (depois o computador completa). A vez tem três tempos, todos em
@@ -46,8 +47,11 @@ Português, italiano e inglês. Cada aparelho segue o próprio idioma, mesmo com
 - **Três desenhos da mesa**, em Configurações: "Clássico" (o de fábrica: mesas altas, gelecos grandes, dicas em cartões e os 60
   números juntos), "Tela cheia" (tudo mais baixo, para rolar menos) e "Colunas". A escolha fica no aparelho, e só um é
   desenhado por vez. Deitado, "Tela cheia" fica igual a "Colunas".
-- **Quem riscou**: roxo escuro é você, cinza é "Riscar tudo que eu vejo", amarelo é o modo Rookie. A legenda fica embaixo.
+- **Quem riscou**: roxo escuro é você, cinza é o **Auto-riscar** (uma chave: ligada, risca o que está à vista e cada número novo que aparecer; quem desmarca um número
+  o mantém desmarcado, e desligar não apaga nada), amarelo é o modo Rookie. A legenda fica embaixo.
 - **Bots** completam a mesa para 2, 3 ou 4, até para quem joga sozinho, e cedem o lugar quando chega alguém.
+- **Resultado**: quem acertou tem uma fila só, em verde; quem errou tem "Você escolheu" sobre "Ordem certa", com os errados em
+  vermelho (`results` em `public/stats.js`).
 - **Fim de partida** com medalhas, tempo, rodadas, peças reais, chutes e números de cada pessoa.
 - **Sons** feitos na hora pelo navegador, sem arquivos de áudio: uma voz para cada cor e um efeito para cada ação, com botão para desligar em todas as telas.
 - **Modo Rookie**: o computador risca, em amarelo, o que já dá para eliminar, e os outros veem o selo. Quem cria a sala escolhe:

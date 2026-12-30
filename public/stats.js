@@ -1,12 +1,23 @@
 // Fim de partida: medalhas e números de cada pessoa. Tudo parado, para a tela final continuar leve.
 import { T } from "./i18n.js";
-import { chip, colorOf } from "./jelly.js";
+import { chip, colorOf, dotsOf } from "./jelly.js";
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const clock = (ms) => { const s = Math.round(ms / 1000); return s < 60 ? `${s} s` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} min`; };
 const slow = (p) => p.tally.ms / Math.max(1, p.tally.turns);
 const right = (p) => (p.guess ? p.guess.filter((n, i) => n === p.tiles[i].n).length : 0);
 const loved = (p) => { const count = [0, 0, 0, 0, 0]; for (const n of p.tally.got) count[colorOf(n)]++; const most = Math.max(...count); return { most, c: count.indexOf(most) }; };
+
+/** Por que cada um ganhou ou perdeu: quem acertou tem uma fila só; quem errou tem o palpite em cima e a ordem certa embaixo. */
+export function results(S) {
+  const R = T.res, row = (label, nums, real, cls = "") => `<div class="res ${cls}"><b>${label}</b><div>${nums.map((n, i) => { const bad = n !== real[i]; return `<span class="cell c${colorOf(n)} ${bad ? "bad" : ""}" ${bad ? `aria-label="${n}, ${R.wrong}"` : ""}><b>${n}</b><i aria-hidden="true">${"•".repeat(dotsOf(n))}</i></span>`; }).join("")}</div></div>`;
+  return `<section class="results">${[...S.players].sort((a, b) => (b.id === S.me) - (a.id === S.me) || (a.place || 9) - (b.place || 9)).filter((p) => p.tiles.length === 5 && p.tiles.every((t) => t.n)).map((p) => {
+    const real = p.tiles.map((t) => t.n), mine = p.id === S.me, who = mine ? T.you : esc(p.name), hits = right(p), won = p.guess && hits === 5, lost = p.guess && !won;
+    const why = won ? R.right : lost ? R.miss(5 - hits) : p.left ? R.left : p.place ? R.auto : R.none;
+    return `<article class="${won ? "won" : lost ? "lost" : ""}"><h4>${p.place && S.players.length > 2 ? `${p.place}º ` : ""}${who}<small>${won ? "✓ " : lost ? "✕ " : ""}${why}</small></h4>
+      ${lost ? row(mine ? R.youChose : R.chose(who), p.guess, real) : ""}${row(R.order, real, real, "ok")}</article>`;
+  }).join("")}</section>`;
+}
 
 /** Quem tem o maior valor. Se todo mundo empatou, ninguém leva. */
 function best(list, value, least = 1) {
@@ -40,8 +51,6 @@ export function endStats(S) {
   return `<div class="facts">${fact(clock(S.ms), T.st.time)}${fact(rounds, T.st.rounds(rounds))}${fact(turns, T.st.turns(turns))}</div>
     <h3>${T.st.medals}</h3><ul class="medals">${medals(S).map((m) => `<li><i aria-hidden="true">${m.icon}</i><span><b>${m.title}</b><strong>${m.who}</strong><small>${m.text}</small></span></li>`).join("")}</ul>
     <h3>${T.st.each}</h3>${[...all].sort((a, b) => (a.place || 9) - (b.place || 9)).map((p) => `<section class="sheet"><h4>${p.place === 1 ? "🏆 " : p.place && S.players.length > 2 ? `${["🥈", "🥉", "4º"][p.place - 2]} ` : ""}${p.id === S.me ? T.you : esc(p.name)}${p.bot ? " 🤖" : ""}</h4>
-      <p><small>${T.st.real}</small><span>${p.tiles.map((t) => chip(t.n)).join("")}</span></p>
-      ${p.guess && right(p) < 5 ? `<p><small>${T.st.guess}</small><span>${p.guess.map((n, i) => chip(n, "", n === p.tiles[i].n ? "" : "miss")).join("")}</span></p>` : ""}
       ${p.tally.got.length ? `<p><small>${T.st.got}</small><span class="tiny">${p.tally.got.map((n) => chip(n)).join("")}</span></p>` : ""}
       <div class="facts">${fact(p.tally.pos, T.st.pos)}${fact(p.tally.cmp, T.st.cmp)}${fact(p.tally.x ?? "–", T.st.x)}${fact(clock(slow(p)), T.st.avg)}</div></section>`).join("")}`;
 }

@@ -230,3 +230,12 @@ test("bot declara fora da vez, e o nível aparece para todos", async () => {
   assert.ok(loud > 0);
   rooms.shutdown();
 });
+
+test("a sala pública avisa o aparelho para não mostrar o código", async () => {
+  const { url } = await boot();
+  for (const open of [true, false]) {
+    const c = new Client(url, open ? "aberta" : "fechada");
+    await c.send({ t: "create", name: "Ana", token: c.token, open });
+    assert.equal((await c.until((m) => m.t === "hello")).open, open);
+  }
+});
