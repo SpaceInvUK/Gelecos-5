@@ -81,6 +81,7 @@ let gain = null;          // moedas desta partida: { play, win, beat }
 let openRooms = null;     // lista de salas públicas
 
 // ================= conexão =================
+let lastHey = 0; // na minha vez o servidor chama a cada 3 s: silêncio quer dizer que a ligação morreu
 let ws = null, wanted = null, retry = 0, retryTimer = 0, pingTimer = 0, hiddenTimer = 0, busy = false, seated = false, lastPong = 0;
 
 function connect() {
@@ -88,7 +89,8 @@ function connect() {
   if (!wanted || (ws && ws.readyState < 2)) return;
   seated = false;
   const sock = ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
-  const giveUp = setTimeout(() => sock.close(), 25_000);
+  const giveUp = setTimeout(() => sock.close(), S ? 8000 : 25_000); // no meio do jogo o servidor está acordado: tenta de novo mais cedo
+  lastHey = 0;
   sock.onopen = () => {
     clearTimeout(giveUp);
     lastPong = Date.now();
@@ -104,7 +106,7 @@ function connect() {
     if (sock !== ws) return;
     lastPong = Date.now();
     const msg = JSON.parse(e.data);
-    if (msg.t === "hey") sock.send('{"t":"ping"}'); // o servidor quer saber se ainda estou aqui
+    if (msg.t === "hey") { lastHey = Date.now(); sock.send('{"t":"ping"}'); } // o servidor quer saber se ainda estou aqui
     else if (msg.t !== "pong") receive(msg);
   };
   sock.onclose = (e) => {
@@ -154,12 +156,20 @@ document.addEventListener("visibilitychange", () => {
   else if (wanted && !ws) wake();
   else if (!ws) power.check();
   else if (ws?.readyState === 1) {
-    const sock = ws, at = Date.now();
-    sock.send('{"t":"ping"}');
-    setTimeout(() => { if (lastPong < at) drop(sock); }, 5000);
+    probe(5000);
   }
 });
-addEventListener("online", () => { if (wanted && !ws) wake(); });
+/** A ligação ainda responde? Se não, troca por outra na hora. */
+function probe(ms) {
+  const sock = ws, at = Date.now();
+  sock.send('{"t":"ping"}');
+  setTimeout(() => { if (lastPong < at) drop(sock); }, ms);
+}
+addEventListener("online", () => { if (wanted && ws?.readyState === 1) probe(1500); else if (wanted && ws?.readyState !== 0) { ws = null; wake(); } });
+setInterval(() => {
+  if (!S || !myTurn() || ws?.readyState !== 1) lastHey = 0;
+  else if (lastHey && !document.hidden && Date.now() - lastHey > 7000) { lastHey = 0; drop(ws); }
+}, 1000);
 
 let base; // último estado completo recebido nesta conexão
 function receive(msg) {
