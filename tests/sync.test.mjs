@@ -30,7 +30,7 @@ test("mandar só o que mudou reconstrói sempre o mesmo estado, gastando bem men
       else act(room, id, "ask", { n: room.table[0], kind: room.log.length % 3 ? "pos" : "cmp", slot: 0 }, ctx);
       sync();
     }
-    act(room, ids[0], "again", {}, ctx); sync();
+    for (const id of ids) { act(room, id, "again", {}, ctx); sync(); }
   }
   assert.ok(small < full / 3, `${small} de ${full}`);
 });

@@ -200,12 +200,12 @@ function receive(msg) {
     if ("due" in msg.d) dueAt = msg.d.due ? Date.now() + msg.d.due - (msg.now ?? Date.now()) : 0;
     update(base = merge(base, msg.d));
   } else if (msg.t === "bye") {
-    goHome();
+    lost();
   } else if (msg.t === "err") {
     net("");
     turn.cancel();
     const wasResume = wanted?.t === "resume";
-    if (msg.code === "gone" && wasResume) { goHome(); toast(T.err[msg.key] ?? T.err.server); }
+    if (msg.code === "gone" && wasResume) { lost(); if (!orphan) toast(T.err[msg.key] ?? T.err.server); }
     else if (wasResume && !seated) ws?.close(); // falha passageira: tenta de novo
     else {
       if (wanted && !wasResume) { wanted = null; busy = false; ws?.close(); }
@@ -213,6 +213,22 @@ function receive(msg) {
       refreshRooms();
     }
   }
+}
+
+/** A sala acabou para mim, mas o resultado está na tela: ele fica até a pessoa sair. */
+let exiting = false, orphan = false, later = null;
+function lost() {
+  if (S?.phase !== "over" || exiting) return goHome();
+  store.del(`sala:${code}`); store.del("ultima");
+  orphan = true; wanted = null; busy = false;
+  net(""); ws?.close();
+}
+/** Sair do fim de partida: sem perguntas (não há o que perder), direto para a primeira tela. */
+function exitRoom() {
+  exiting = true;
+  if (orphan || ws?.readyState !== 1) return goHome();
+  send("leave");
+  setTimeout(() => { if (exiting) goHome(); }, 1500);
 }
 
 function goHome() {
@@ -224,7 +240,8 @@ function goHome() {
   pick = null;
   code = "";
   openRooms = null;
-  screen = "salas";
+  screen = exiting ? "perfil" : "salas";
+  exiting = orphan = false; later = null;
   if (dlg.open) dlg.close();
   turn.close(true);
   wheel.hide();
@@ -251,9 +268,26 @@ const canVote = () => canPlay() && S.step === "vote" && !(S.me in S.votes);
 /** Quem já garantiu as moedas pode sair sem perder nada. */
 const safe = () => Boolean(me().earned?.play);
 
+/** No fim da partida, conta num canto quem saiu e quem já quer outra. */
+function comings(prev, next) {
+  for (const p of prev.players) {
+    if (p.bot || p.left || p.gone || p.id === S.me) continue;
+    const now = next.players.find((q) => q.id === p.id);
+    if (!now || now.gone) corner(T.leftRoom(esc(p.name)));
+    else if (next.phase === "lobby" && !now.away && (prev.phase === "over" || p.away)) corner(T.wantsMore(esc(p.name)));
+  }
+}
+
 function update(next) {
   const before = S;
+  if (before?.phase === "over" && before.code === next.code) {
+    comings(later ?? before, next);
+    // Alguém pediu outra partida: eu continuo no meu resultado até apertar "Mais uma!".
+    if (next.phase === "lobby" && next.players.find((p) => p.id === next.me)?.away) return void (later = next);
+  }
+  later = null;
   S = next;
+  if (S.phase === "lobby" && me().away) send("again"); // recarregou a página: já não está no resultado
   if (!before || before.game !== S.game || before.phase !== S.phase) {
     pick = null;
     if (before && dlg.open && (S.phase === "pick" || !["regras", "tutorial"].includes(dlg.dataset.kind))) dlg.close();
@@ -310,7 +344,8 @@ function callCrowd() {
  */
 function renderStrip() {
   const box = $("#strip"), on = S.phase === "play", mine = myTurn(), phase = ["check", "vote", "final"].includes(S.step) ? S.step : S.step === "ask" ? "clue" : S.called ? "choose" : "think";
-  box.hidden = !on;
+  box.hidden = !on && S.phase !== "over";
+  if (S.phase === "over") { box.className = "ended"; return put("#strip", `<button class="btn sun" data-do="stats">${T.statsBtn}</button><button class="btn exit" data-do="leave">${T.leave}</button>`); }
   if (!on) return put("#strip", "");
   const lit = mine || (phase === "final" && canPlay()) || canVote();
   box.className = `${lit ? "mine" : ""} ${["check", "vote", "final"].includes(phase) ? `all-${phase}` : phase}`;
@@ -464,7 +499,7 @@ function notes() {
   const n = store.get(notesKey());
   return { x: Array.isArray(n?.x) ? n.x : [], s: Array.isArray(n?.s) ? n.s : [], a: Array.isArray(n?.a) ? n.a : [], box: Array.isArray(n?.box) ? n.box : [0, 0, 0, 0, 0], k: n?.k ?? 0 }; // x = riscados à mão, s = pelo Auto-riscar, a = os que ele já tratou, k = quantas vezes riscou
 }
-const saveNotes = (n) => { store.set(notesKey(), n); if (S && S.phase !== "lobby") { renderMine(); } };
+const saveNotes = (n) => { if (S?.phase === "over") return; store.set(notesKey(), n); if (S && S.phase !== "lobby") { renderMine(); } };
 /** Tudo o que está à vista na mesa e portanto não pode ser meu. */
 function visibleNumbers() {
   const seen = [...S.table];
@@ -599,13 +634,13 @@ function renderLobby() {
   put("#calling", S.open ? T.openRoom : T.invite);
   put("#inv", S.open ? `<p class="kindtag open">🌍 <b>${T.isPublic}</b> ${T.openInfo}</p>` : `<p class="kindtag">🔒 <b>${T.isPrivate}</b> ${T.privateInfo}</p>${invite()}<p class="hint">${T.scan}</p>`);
   put("#count", T.inRoom(n));
-  put("#people", S.players.map((p) => `<li class="seat w-${p.look.wall}">${badge(p)}<span class="hero">${jelly(p.look.avatar, 0, { gear: p.look.gear, label: "", mood: p.online || p.bot ? "feliz" : "susto" })}</span><span class="who"><b>${esc(p.name)}</b><small>${p.id === S.me ? `${T.youTag} ` : ""}${p.bot ? `${T.levels[S.level]}. ${T.botReady}` : p.online ? (p.id === S.hostId ? T.madeRoom : T.ready) : T.offline}</small></span>
+  put("#people", S.players.map((p) => `<li class="seat w-${p.look.wall}">${badge(p)}<span class="hero">${jelly(p.look.avatar, 0, { gear: p.look.gear, label: "", mood: p.online || p.bot ? "feliz" : "susto" })}</span><span class="who"><b>${esc(p.name)}</b><small>${p.id === S.me ? `${T.youTag} ` : ""}${p.bot ? `${T.levels[S.level]}. ${T.botReady}` : !p.online ? T.offline : p.away ? T.viewing : p.id === S.hostId ? T.madeRoom : T.ready}</small></span>
     ${host && p.id !== S.me ? `<button class="icon kick" data-do="kick" data-id="${p.id}" aria-label="${T.removeWho(esc(p.name))}" title="${T.remove}">✕</button>` : ""}</li>`).join("") + `<li class="seat free" aria-hidden="true"><b>?</b><small>${T.freeSeat}</small></li>`.repeat(Math.max(0, 4 - n)));
-  const humans = S.players.filter((p) => !p.bot).length;
+  const humans = S.players.filter((p) => !p.bot).length, slow = S.players.find((p) => p.away && p.online);
   put("#go", (host ? `<div class="bots"><b>${T.botsTitle}</b><div class="seg" role="group" aria-label="${T.botsTitle}">${[0, 2, 3, 4].map((k) => `<button data-do="bots" data-total="${k}" aria-pressed="${(S.fill > humans ? S.fill : 0) === k}" ${k && k <= humans ? "disabled" : ""}>${k ? T.botsTotal(k) : T.botsNone}</button>`).join("")}</div><small>${T.botsInfo}</small>${S.players.some((p) => p.bot) ? `<b>${T.level}</b><div class="seg" role="group" aria-label="${T.level}">${LEVELS.map((k) => `<button data-do="level" data-level="${k}" aria-pressed="${S.level === k}">${T.levels[k]}</button>`).join("")}</div><small>${T.levelInfo[S.level]}</small>` : ""}</div>` : "")
     + `<div class="bots"><b>${T.modeTitle}</b>${host ? `<div class="seg" role="group" aria-label="${T.modeTitle}">${["classic", "mixed", "rookie"].map((k) => `<button data-do="mode" data-mode="${k}" aria-pressed="${S.mode === k}">${T.modes[k]}</button>`).join("")}</div>` : ""}<small>${T.modeInfo[S.mode]}</small>${S.mode === "mixed" ? rookieSwitch() : ""}</div>`
     + (host || !who(S.hostId)?.online
-      ? `<button class="btn big sun" data-do="start" ${n < 2 ? "disabled" : ""}>${n < 2 ? T.waitMore : T.start}</button>`
+      ? `<button class="btn big sun" data-do="start" ${n < 2 || slow ? "disabled" : ""}>${n < 2 ? T.waitMore : slow ? T.waitView(esc(slow.name)) : T.start}</button>`
       : `<p class="wait">${T.waitHost(name(S.hostId))}</p>`)
     + `<button class="link clocks" data-do="settings">⏱ ${clockText()}</button>`);
 }
@@ -714,7 +749,7 @@ function renderMine() {
   put("#lesson", say && `<span>${say}</span>`);
   const keys = [["x", T.keyMine], ["s", T.keySeen], ...(p.look.rookie ? [["auto", T.keyRookie]] : [])];
   put("#notes", `${$("#lanes") ? "" : `<div class="grid">${[0, 1, 2, 3, 4].flatMap((c) => Array.from({ length: 12 }, (_, k) => cell(k * 5 + c + 1, n, auto, n.box[p.tiles.findIndex((t) => t.c === c)]))).join("")}</div>`}<p class="legend">${keys.map(([k, text]) => `<span><i class="cell ${k}"></i>${text}</span>`).join("")}</p>
-    <div class="row tools"><button class="autox" data-do="autocross" role="switch" aria-checked="${autoOn()}"><i aria-hidden="true"></i>${T.crossSeen}<em>${autoOn() ? T.on : T.off}</em></button><button class="link" data-do="wipe">${T.clear}</button></div>`);
+    ${S.phase === "over" ? "" : `<div class="row tools"><button class="autox" data-do="autocross" role="switch" aria-checked="${autoOn()}"><i aria-hidden="true"></i>${T.crossSeen}<em>${autoOn() ? T.on : T.off}</em></button><button class="link" data-do="wipe">${T.clear}</button></div>`}`);
 }
 /**
  * Colunas e Tela cheia: os 12 números da cor de cada geleco meu, na ordem da fila. As dicas de lugar ficam entre os
@@ -743,7 +778,7 @@ function renderLanes(p, n, auto) {
 const markOf = (v, n, auto) => (n.x.includes(v) ? "x" : n.s.includes(v) ? "s" : auto(v) ? "auto" : "");
 function cell(v, n, auto, guess) {
   const by = markOf(v, n, auto), said = { x: `, ${T.crossed}: ${T.keyMine}`, s: `, ${T.crossed}: ${T.keySeen}`, auto: `, ${T.autoOut}` }[by] ?? "";
-  return `<button class="cell c${colorOf(v)} ${by} ${guess === v ? "on" : ""}" data-do="cross" data-n="${v}" aria-pressed="${by === "x" || by === "s"}" aria-label="${v}, ${T.dots(dotsOf(v))}${said}"><b>${v}</b><i>${"•".repeat(dotsOf(v))}</i></button>`;
+  return `<button class="cell c${colorOf(v)} ${by} ${guess === v ? "on" : ""}" data-do="cross" data-n="${v}" ${S.phase === "over" ? "disabled" : ""} aria-pressed="${by === "x" || by === "s"}" aria-label="${v}, ${T.dots(dotsOf(v))}${said}"><b>${v}</b><i>${"•".repeat(dotsOf(v))}</i></button>`;
 }
 /**
  * O próximo passo na prancheta, em uma frase. Só traduz as dicas que já estão na mesa: o que cada uma manda riscar,
@@ -851,9 +886,10 @@ function renderCall() {
 // ================= janelas =================
 function open(kind, html) {
   dlg.dataset.kind = kind;
-  document.body.append($("#toast"));
+  document.body.append($("#toast"), $("#corner"));
   dlg.innerHTML = html;
   if (!dlg.open) dlg.showModal();
+  if ($("#corner").childElementCount) dlg.append($("#corner"));
   dlg.scrollTop = 0;
 }
 const closeBtn = () => `<button class="btn small alt" data-do="close">${T.close}</button>`;
@@ -915,7 +951,7 @@ function openEnd() {
     <p>${w ? `${mine ? "" : `<b>${champs.map((p) => describe({ t: "win", p: p.id, place: 1, tie: champs.length > 1 })).join(" ")}</b> `}${S.winReason === "exact" ? T.exact : T.last}` : T.endWhy[S.winReason] ?? T.ended}</p>
     ${results(S)}
     <div id="stats"></div>
-    <div class="row endrow"><button class="btn" data-do="again">${T.again}</button><button class="link" data-do="close">${T.seeTable}</button></div>`);
+    <div class="row endrow"><button class="btn" data-do="again">${T.again}</button><button class="btn alt" data-do="close">${T.seeTable}</button><button class="btn exit" data-do="leave">${T.leave}</button></div>`);
   payday();
   put("#stats", endStats(S));
 }
@@ -1038,6 +1074,14 @@ function confirmBox(text, yes, action) {
   confirmBox.action = action;
 }
 
+/** Aviso pequeno, num canto, que some sozinho. */
+function corner(text) {
+  const box = $("#corner"), line = document.createElement("p");
+  (dlg.open ? dlg : document.body).append(box);
+  line.innerHTML = text;
+  box.append(line);
+  setTimeout(() => line.remove(), 5000);
+}
 let toastTimer = 0;
 function toast(text) {
   const box = $("#toast");
@@ -1049,7 +1093,7 @@ function toast(text) {
   toastTimer = setTimeout(() => { box.classList.remove("on"); }, 4200);
 }
 dlg.addEventListener("close", () => {
-  document.body.append($("#toast"));
+  document.body.append($("#toast"), $("#corner"));
   if (heldUp && !dlg.open && S && myTurn() && S.step === "reveal" && S.called) { heldUp = false; DO.openturn(); }
 });
 
@@ -1138,7 +1182,8 @@ const DO = {
   simple: () => { turn.drop(); toast(T.simpleNow); },
   simplemode() { simple.set(!simple.on); dlg.close(); toast(simple.on ? T.simpleNow : T.simpleGone); },
   peek: () => turn.close(),
-  leave: () => confirmBox(!["pick", "play"].includes(S.phase) ? T.leaveRoom : safe() ? T.leaveSafe : T.leaveGame, T.leave, () => {
+  stats: () => openEnd(),
+  leave: () => S.phase === "over" ? exitRoom() : confirmBox(!["pick", "play"].includes(S.phase) ? T.leaveRoom : safe() ? T.leaveSafe : T.leaveGame, T.leave, () => {
     if (ws?.readyState === 1) send("leave"); else goHome();
   }),
   yes() { dlg.close(); confirmBox.action?.(); },
@@ -1150,7 +1195,11 @@ const DO = {
   level(d) { store.set("nivel", d.level); send("bots", { total: S.fill, level: d.level }); },
   desk(d) { store.set("mesa", d.v); if (S) render(); openSettings(); },
   kick: (d) => send("kick", { id: Number(d.id) }),
-  again() { if (dlg.open) dlg.close(); if (S.phase === "over") send("again"); },
+  again() {
+    if (orphan) { goHome(); return toast(T.err.noRoom); }
+    if (dlg.open) dlg.close();
+    if (S.phase === "over") send("again");
+  },
   skip: () => send("skip"),
   reveal: (d) => pickFromCrowd(Number(d.c)),
   tile(d) {
@@ -1164,6 +1213,7 @@ const DO = {
   pos: () => send("ask", { n: pick.n, kind: "pos" }),
   cmp: (d) => send("ask", { n: pick.n, kind: "cmp", slot: Number(d.slot) }),
   cross(d) {
+    if (S.phase === "over") return;
     const v = Number(d.n), n = notes();
     const had = n.x.includes(v) || n.s.includes(v);
     scribble(had);

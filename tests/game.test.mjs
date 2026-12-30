@@ -175,11 +175,11 @@ test("quem criou a sala muda os relógios, mas só valem na partida seguinte", (
   assert.deepEqual([room.span, room.due], [TIMES.turn, 1000 + TIMES.turn + TIMES.air], "a partida em andamento não muda");
   assert.ok(at);
   go(room, ps[0], "declare", { nums: wrong(ps[0]) });
-  go(room, ps[0], "again"); go(room, ps[0], "start"); deal(room, ps[0].id);
+  for (const p of ps) go(room, p, "again"); go(room, ps[0], "start"); deal(room, ps[0].id);
   assert.equal(room.span, 60_000);
   go(room, ps[0], "clock", { clock: { off: true } });
   go(room, ps[0], "declare", { nums: wrong(ps[0]) });
-  go(room, ps[0], "again"); go(room, ps[0], "start"); deal(room, ps[0].id);
+  for (const p of ps) go(room, p, "again"); go(room, ps[0], "start"); deal(room, ps[0].id);
   go(room, ps[0], "reveal", { color: 0 }, { ...ctx, now: 2000 });
   assert.deepEqual([room.step, room.due, room.span], ["ask", 0, 0]);
   assert.equal(expire(room, { now: 1e15 }), false);

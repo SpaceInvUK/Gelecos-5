@@ -209,3 +209,25 @@ test("quem cai na própria vez para o relógio por até 15 s, e 30 s na partida"
   assert.equal(b.room.due, T0 + 11_000 + (due - T0 - 1000));
   assert.ok(go);
 });
+
+test("depois do fim ninguém arrasta ninguém: quem sai não derruba, e quem quer outra espera os outros", () => {
+  const { room, ps, go, good, tick } = table(3);
+  good(ps[0]); tick(); go(ps[1], "vote", { yes: false }); go(ps[2], "vote", { yes: false });
+  assert.equal(room.phase, "over");
+  go(ps[1], "leave");
+  assert.equal(room.phase, "over", "os outros continuam no resultado");
+  const seen = viewFor(room, ps[0].id, { isOnline: on, canSkip: false }).players[1];
+  assert.deepEqual([seen.left, seen.gone, seen.tiles.length], [false, true, 5], "o resultado ainda mostra quem jogou até o fim");
+  go(ps[2], "again");
+  assert.deepEqual([room.phase, ps[0].away, ps[2].away], ["lobby", true, false]);
+  assert.throws(() => go(ps[0], "again") ?? act(room, ps[2].id, "start", {}, { isOnline: on }), /hostStarts/);
+  assert.equal(ps[0].away, false);
+});
+test("quem ainda olha o resultado segura o começo; se caiu, a partida segue sem a pessoa", () => {
+  const { room, ps, go, good, tick } = table(3);
+  good(ps[0]); tick(); go(ps[1], "vote", { yes: false }); go(ps[2], "vote", { yes: false });
+  go(ps[0], "again"); go(ps[1], "again");
+  assert.throws(() => go(ps[0], "start"), /watching/);
+  act(room, ps[0].id, "start", {}, { isOnline: (id) => id !== ps[2].id, now: T0 });
+  assert.deepEqual([room.phase, room.players.length], ["pick", 2]);
+});

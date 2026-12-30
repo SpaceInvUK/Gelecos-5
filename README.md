@@ -52,6 +52,9 @@ Português, italiano e inglês. Cada aparelho segue o próprio idioma, mesmo com
 - **Bots** completam a mesa para 2, 3 ou 4, até para quem joga sozinho, e cedem o lugar quando chega alguém.
 - **Resultado**: quem acertou tem uma fila só, em verde; quem errou tem "Você escolheu" sobre "Ordem certa", com os errados em
   vermelho (`results` em `public/stats.js`).
+- **Depois do fim**: a prancheta fica parada, e cada pessoa vê o resultado pelo tempo que quiser, mesmo se os outros saírem, pedirem
+  outra partida ou o servidor reiniciar. "Mais uma!" leva só quem apertou para a sala (`away` em `lib/game.mjs`); a próxima começa quando
+  todos voltarem. "Sair" leva direto à primeira tela. Avisos pequenos num canto contam quem saiu.
 - **Fim de partida** com medalhas, tempo, rodadas, peças reais, chutes e números de cada pessoa.
 - **Sons** feitos na hora pelo navegador, sem arquivos de áudio: uma voz para cada cor e um efeito para cada ação, com botão para desligar em todas as telas.
 - **Modo Rookie**: o computador risca, em amarelo, o que já dá para eliminar, e os outros veem o selo. Quem cria a sala escolhe:

@@ -640,3 +640,12 @@ dialog[data-kind=fim], dialog[data-kind=lugar] { overflow-x: hidden; }
 .kindtag.open { margin: 0; }
 @media (max-width: 380px) { .dotkey div { display: contents; } .dotkey section { gap: 6px 10px; } .dotkey .jelly { width: 46px; } .dotkey section { grid-template-columns: 46px minmax(0, 1fr); } .dotkey p { grid-column: 1 / -1; } .dotkey h4 { margin: 0; } }
 @media (max-width: 370px) { .mine h3:has(.rookie) > span:nth-child(2) { font-size: 15px; } .mine h3:has(.pill) > span:nth-child(2) { display: none; } .mine h3 .know { font-size: 18px; padding-inline: 13px; } }
+
+/* Depois do fim: faixa com Estatísticas e Sair, prancheta parada, avisos pequenos no canto. */
+#strip.ended { grid-template-columns: minmax(0, 1fr) auto; min-height: 0; padding: 7px 10px 9px; } #strip.ended .btn { grid-column: auto; } .btn.exit { --a: #ff8f8a; --b: #ea4453; --d: #b0202f; }
+.endrow .btn { width: auto; flex: 0 1 auto; } @media (max-width: 480px) { .endrow .btn { padding-inline: 11px; font-size: 15px; } }
+#board .cell:disabled { cursor: default; transform: none; }
+#corner { position: fixed; z-index: 21; left: 8px; bottom: 8px; display: grid; gap: 4px; justify-items: start; pointer-events: none; } #corner p { margin: 0; background: var(--ink); color: #fff; border: 2px solid #fff; border-radius: 99px; padding: 3px 12px; font-size: 14px; font-weight: 700; max-width: 76vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 480px) { .endrow { gap: 6px; flex-wrap: nowrap; } .endrow .btn { padding-inline: 9px; font-size: 14.5px; min-width: 0; } }
+@media (max-width: 345px) { .endrow .btn { padding-inline: 6px; font-size: 12.5px; } }
+.endrow .btn.exit { flex: none; }

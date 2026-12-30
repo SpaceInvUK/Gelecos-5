@@ -95,7 +95,7 @@ test("modo da sala: Rookie para ninguém, para todos ou à escolha, travado no c
     assert.deepEqual(seen(), want, "ninguém muda no meio");
     assert.throws(() => act(room, a.id, "mode", { mode }, ctx), /notNow/);
     act(room, a.id, "declare", { nums: [1, 2, 3, 4, 60] }, ctx);
-    act(room, a.id, "again", {}, ctx);
+    for (const p of [a, b]) act(room, p.id, "again", {}, ctx);
     act(room, a.id, "look", { look: { rookie: true } }, ctx); act(room, b.id, "look", { look: { rookie: false } }, ctx);
   }
 });
