@@ -45,3 +45,13 @@ test("a cópia guardada no aparelho tem todos os arquivos do jogo", async () => 
   const real = (await readdir(root, { recursive: true, withFileTypes: true })).filter((f) => f.isFile() && !/\.txt$|^sw\.js$|^privacidade\.html$|\.webmanifest$|^icone-/.test(f.name)).map((f) => `${f.parentPath}/${f.name}`.split("/public/")[1].replace(/^\/+/, "")).map((f) => (f === "index.html" ? "./" : f));
   assert.deepEqual([...list].sort(), real.sort());
 });
+
+test("a abertura não divide nomes de estilo com a mesa do jogo", async () => {
+  const read = (f) => readFile(new URL(`../public/${f}`, import.meta.url), "utf8");
+  const [html, css, ...code] = await Promise.all(["index.html", "style.css", "app.js", "turn.js", "wheel.js", "stats.js", "shop.js"].map(read));
+  const names = (text) => new Set([...text.matchAll(/class="([^"$]*)/g)].flatMap((m) => m[1].split(/\s+/)).filter(Boolean));
+  const mine = names(html.slice(html.indexOf('id="start"'), html.indexOf('id="wake"'))), game = names(code.join("\n"));
+  assert.deepEqual([...mine].filter((k) => game.has(k) && !["brand", "o"].includes(k) && css.includes(`\n.${k} {`)), []);
+  const frames = [...css.matchAll(/@keyframes (\w+)/g)].map((m) => m[1]);
+  assert.equal(new Set(frames).size, frames.length, "animação com nome repetido");
+});

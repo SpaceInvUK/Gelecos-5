@@ -15,8 +15,8 @@ export class Start {
   /** Textos no idioma atual. */
   paint(bar) {
     this.root.querySelector(".tapall").setAttribute("aria-label", T.tapStart);
-    this.root.querySelector(".tapme").textContent = T.tapStart;
-    this.root.querySelector(".top").innerHTML = bar;
+    this.root.querySelector(".begin").textContent = T.tapStart;
+    this.root.querySelector(".cog").innerHTML = bar;
     this.root.querySelector(".legal").innerHTML = `<a href="privacidade.html#${document.documentElement.lang.slice(0, 2)}" target="_blank" rel="noopener">${T.privacyShort}</a>`;
   }
   close(now = false) {

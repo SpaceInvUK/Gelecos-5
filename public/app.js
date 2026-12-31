@@ -605,7 +605,7 @@ function renderWelcome() {
 /** Início: o meu geleco e o que dá para jogar. */
 function renderPlay() {
   frame("inicio", `<section class="home main">${homeBar()}${brand()}<div id="stage"></div>
-    <div class="acts"><button class="btn big sun" data-do="create">${T.withFriends}</button><button class="btn big alt" data-do="train">${T.train}<small>${T.trainSub}</small></button>
+    <div class="ways"><button class="btn big sun" data-do="create">${T.withFriends}<small>${T.friendsSub}</small></button><button class="btn big pinky" data-do="create" data-open="1">${T.newPublic}<small>${T.openSub}</small></button><button class="btn big alt" data-do="train">${T.train}<small>${T.trainSub}</small></button>
       <div class="pair"><button class="btn small" data-do="code">${T.haveCode}</button><button class="btn small" data-do="tutorial">${T.how}</button></div></div></section>${nav()}`);
   putBar();
   put("#stage", banner("div"));

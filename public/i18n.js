@@ -1,6 +1,7 @@
 // Idiomas do jogo. Cada aparelho usa o seu, mesmo com todos na mesma sala.
 export const NAME = "Geleco5"; // igual em todos os idiomas
 const pt = {
+  friendsSub: "Sala fechada, entra quem tem o código.", openSub: "Sem código: qualquer pessoa pode entrar.",
   tapStart: "Toque para começar", privacyShort: "Privacidade", tabPlay: "Jogar", tabRooms: "Salas", tabMe: "Perfil", withFriends: "Jogar com amigos", newPublic: "Abrir sala pública", goHome: "Ir para o início", partMe: "Eu", version: "Versão", erase: "Apagar meus dados", eraseSure: "Apagar o seu nome, moedas, vitórias e compras? Não dá para desfazer.", buzz: "Vibração", buzzInfo: "Avisa quando chega a sua vez", calm: "Menos movimento", calmInfo: "Para animações, luzes e pulos", simple: "Modo simples", simpleInfo: "Sem 3D, mais leve para o celular", setTabs: { geral: "Geral", jogo: "Jogo", conforto: "Conforto" },
   title: "Geleco5: descubra os seus 5 números", yourTurnTitle: "🟢 Sua vez! · Geleco5", langLabel: "Idioma",
   colors: ["verde", "rosa", "azul", "vermelho", "laranja"],
@@ -145,6 +146,7 @@ const pt = {
 };
 
 const it = {
+  friendsSub: "Stanza chiusa, si entra con il codice.", openSub: "Senza codice: può entrare chiunque.",
   tapStart: "Tocca per iniziare", privacyShort: "Privacy", tabPlay: "Gioca", tabRooms: "Stanze", tabMe: "Profilo", withFriends: "Gioca con gli amici", newPublic: "Apri una stanza pubblica", goHome: "Vai all’inizio", partMe: "Io", version: "Versione", erase: "Cancella i miei dati", eraseSure: "Cancellare nome, monete, vittorie e acquisti? Non si può annullare.", buzz: "Vibrazione", buzzInfo: "Ti avvisa quando tocca a te", calm: "Meno movimento", calmInfo: "Ferma animazioni, luci e salti", simple: "Modalità semplice", simpleInfo: "Senza 3D, più leggera per il telefono", setTabs: { geral: "Generale", jogo: "Gioco", conforto: "Comfort" },
   title: "Geleco5: scopri i tuoi 5 numeri", yourTurnTitle: "🟢 Tocca a te! · Geleco5", langLabel: "Lingua",
   colors: ["verde", "rosa", "azzurro", "rosso", "arancione"],
@@ -290,6 +292,7 @@ const it = {
 
 const nth = (i) => `${i}${["th", "st", "nd", "rd"][i] ?? "th"}`;
 const en = {
+  friendsSub: "Closed room, people join with the code.", openSub: "No code: anyone can join.",
   tapStart: "Tap to start", privacyShort: "Privacy", tabPlay: "Play", tabRooms: "Rooms", tabMe: "Profile", withFriends: "Play with friends", newPublic: "Open a public room", goHome: "Go to home", partMe: "Me", version: "Version", erase: "Delete my data", eraseSure: "Delete your name, coins, wins and purchases? This cannot be undone.", buzz: "Vibration", buzzInfo: "Tells you when it is your turn", calm: "Less motion", calmInfo: "Stops animations, lights and jumps", simple: "Simple mode", simpleInfo: "No 3D, lighter on your phone", setTabs: { geral: "General", jogo: "Game", conforto: "Comfort" },
   title: "Geleco5: crack your 5 numbers", yourTurnTitle: "🟢 Your turn! · Geleco5", langLabel: "Language",
   colors: ["green", "pink", "blue", "red", "orange"],
@@ -434,6 +437,7 @@ const en = {
 };
 
 const es = {
+  friendsSub: "Sala cerrada, se entra con el código.", openSub: "Sin código: puede entrar cualquiera.",
   tapStart: "Toca para empezar", privacyShort: "Privacidad", tabPlay: "Jugar", tabRooms: "Salas", tabMe: "Perfil", withFriends: "Jugar con amigos", newPublic: "Abrir sala pública", goHome: "Ir al inicio", partMe: "Yo", version: "Versión", erase: "Borrar mis datos", eraseSure: "¿Borrar tu nombre, monedas, victorias y compras? No se puede deshacer.", buzz: "Vibración", buzzInfo: "Avisa cuando te toca", calm: "Menos movimiento", calmInfo: "Detiene animaciones, luces y saltos", simple: "Modo simple", simpleInfo: "Sin 3D, más ligero para el móvil", setTabs: { geral: "General", jogo: "Juego", conforto: "Comodidad" },
   title: "Geleco5: descubre tus 5 números", yourTurnTitle: "🟢 ¡Tu turno! · Geleco5", langLabel: "Idioma",
   colors: ["verde", "rosa", "azul", "rojo", "naranja"],
