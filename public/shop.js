@@ -1,5 +1,6 @@
 // Loja: o que se vê da carteira, das prateleiras e das moedas do fim da partida. Quem decide a compra é o servidor.
 import { ITEMS, WALLS } from "./gear.js";
+import { icon } from "./icons.js";
 import { T } from "./i18n.js";
 import { jelly } from "./jelly.js";
 
@@ -12,19 +13,19 @@ const wears = (look, id) => look.gear.includes(id) || look.wall === id;
 function card(good, { coins, owned, look, lang, asking }) {
   const isWall = good.c === undefined, own = !good.price || owned.includes(good.id), on = wears(look, good.id), label = good.name[lang];
   const art = isWall ? swatch(good, jelly(look.avatar, 0, { gear: look.gear, label: "", mood: "feliz" })) : `<span class="swatch dress c${good.c}">${jelly(good.c, 0, { gear: [good.id], label: "" })}</span>`;
-  const act = own ? `<button class="btn small ${on ? "alt" : ""}" data-do="equip" data-id="${good.id}" aria-pressed="${on}" aria-label="${label}: ${on ? T.worn : T.wear}">${on ? `✓ ${T.worn}` : T.wear}</button>`
+  const act = own ? `<button class="btn small ${on ? "alt" : ""}" data-do="equip" data-id="${good.id}" aria-pressed="${on}" aria-label="${label}: ${on ? T.worn : T.wear}">${on ? `${icon("check")} ${T.worn}` : T.wear}</button>`
     : coins < good.price ? `<button class="btn small lack" data-do="poor" data-id="${good.id}" aria-label="${label}: ${T.coins(good.price)}. ${T.lack(good.price - coins)}">${coin()} ${good.price}</button>`
     : `<button class="btn small sun" data-do="buy" data-id="${good.id}" aria-label="${label}: ${T.buy(T.coins(good.price))}">${asking === good.id ? T.buy(good.price) : `${coin()} ${good.price}`}</button>`;
   return `<li class="ware ${own ? "own" : ""} ${on ? "on" : ""}" data-ware="${good.id}">${art}<b>${label[0].toUpperCase()}${label.slice(1)}</b><small>${own ? (good.price ? T.mine : T.free) : coins < good.price ? T.lack(good.price - coins) : isWall ? "&nbsp;" : T.forWho(T.colors[good.c])}</small>${act}</li>`;
 }
 
 /** Vídeo com prêmio (só no app): a pessoa escolhe ver, e a linha diz antes o que ela ganha. `state.loading`: procurando um. */
-export const videoRow = ({ videos, loading }) => `<div class="video" data-video>${videos ? `<button class="btn small" data-do="video" ${loading ? "disabled" : ""}><span>▶ ${loading ? T.videoLoad : T.video}</span>${coin()}</button><small>${T.videoLeft(videos)}</small>` : `<small>${T.err.videoLimit}</small>`}</div>`;
+export const videoRow = ({ videos, loading }) => `<div class="video" data-video>${videos ? `<button class="btn small" data-do="video" ${loading ? "disabled" : ""}><span>${icon("play")} ${loading ? T.videoLoad : T.video}</span>${coin()}</button><small>${T.videoLeft(videos)}</small>` : `<small>${T.err.videoLimit}</small>`}</div>`;
 
 /** `tab`: "gear" ou "wall"; `asking`: item à espera do segundo toque, que confirma a compra. */
 export function shopPage(state) {
   const { tab, coins } = state, cheap = (a, b) => (a.price ?? 99) - (b.price ?? 99), list = [...(tab === "wall" ? WALLS : ITEMS)].sort(cheap);
-  return `<header class="till"><h2>${T.shop}</h2>${purse(coins)}<button class="icon" data-do="close" aria-label="${T.close}" title="${T.close}">✕</button></header><p class="hint">${T.shopSay} ${T.howEarn}</p>${state.video}
+  return `<header class="till"><h2>${T.shop}</h2>${purse(coins)}<button class="icon" data-do="close" aria-label="${T.close}" title="${T.close}">${icon("close")}</button></header><p class="hint">${T.shopSay} ${T.howEarn}</p>${state.video}
     <div class="seg tabs" role="group" aria-label="${T.shop}">${[["gear", T.gearTab], ["wall", T.wallTab]].map(([k, t]) => `<button data-do="shoptab" data-tab="${k}" aria-pressed="${tab === k}">${t}</button>`).join("")}</div>
     <ul class="wares">${list.map((good) => card(good, state)).join("")}</ul>`;
 }

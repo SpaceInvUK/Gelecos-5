@@ -71,10 +71,8 @@ test("declarar certo fora da vez vence na hora", () => {
   assert.equal(room.winnerId, ps[2].id);
 });
 
-test("ordem errada não gasta a chance; errar elimina e a vez passa", () => {
+test("errar elimina e a vez passa", () => {
   const { room, ps } = table(3);
-  assert.throws(() => go(room, ps[0], "declare", { nums: [...ps[0].tiles].reverse() }), /ascending/);
-  assert.equal(ps[0].out, false);
   go(room, ps[0], "reveal", { color: 1 });
   go(room, ps[0], "declare", { nums: wrong(ps[0]) });
   assert.equal(ps[0].out, true);
@@ -223,4 +221,11 @@ test("sair no meio da preparação não trava ninguém", () => {
   go(room, ps[0], "start");
   go(room, ps[0], "leave");
   assert.deepEqual([room.phase, room.winnerId, ps[1].tiles.length, viewFor(room, ps[1].id, ctx).ms], ["over", null, 5, 0]);
+});
+
+test("os cinco certos fora de ordem: derrete na hora, sem segunda chance", () => {
+  const { room, ps } = table(3), [a, b, c, d, e] = ps[0].tiles;
+  go(room, ps[0], "declare", { nums: [a, b, c, e, d] });
+  assert.deepEqual([ps[0].out, ps[0].place, room.log.at(-1).t, room.phase], [true, 0, "wrong", "play"]);
+  assert.throws(() => go(room, ps[0], "declare", { nums: ps[0].tiles }), /usedChance/);
 });

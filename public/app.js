@@ -3,9 +3,10 @@ import { candidates } from "./deduce.js";
 import { GOODS, ITEMS, WALLS, cleanLook } from "./gear.js";
 import { MOODS, brief, colorOf, dotsOf, guest, jelly, verdict, word } from "./jelly.js";
 import { buzz, calm, setBuzz, setCalm } from "./motion.js";
-import { endStats, results } from "./stats.js";
+import { careerFacts, endStats, results } from "./stats.js";
 import { coin, haul, purse, shopPage, videoRow } from "./shop.js";
 import { scribble, setMuted, setVolume, sfx, tock, voice } from "./sound.js";
+import { icon } from "./icons.js";
 import { Start } from "./start.js";
 import { merge } from "./sync.js";
 import { TurnScreen, simple } from "./turn.js";
@@ -44,8 +45,8 @@ function setLook(patch) {
   if (S) send("look", { look });
 }
 /** Guarda a carteira contada pelo servidor. O que a pessoa vestia volta sozinho, se for dela. */
-function setStats({ wins, games, coins, owned, videos, pass }) {
-  stats = { wins, games, coins, owned, videos };
+function setStats({ wins, games, coins, owned, career, videos, pass }) {
+  stats = { wins, games, coins, owned, career, videos };
   store.set("progresso", stats);
   if (pass) store.set("passe", pass);
   look = cleanLook(store.get("perfil"), owned);
@@ -326,8 +327,7 @@ function update(next) {
     if (S.players.length < 2) send("bots", { total: 2, level: "facil" }); else { training = false; send("start"); }
     return;
   }
-  // Quem chega como convidado vê o tutorial enquanto espera; quem criou a sala, ao soltar os gelecos.
-  if (S.phase === "lobby" && !before && S.hostId !== S.me) offerTutorial();
+  if (S.phase === "lobby" && !before) offerTutorial(); // quem chegou direto por um convite
   for (const entry of S.log) if (entry.id > shownLog) announce(entry);
   shownLog = S.log.at(-1)?.id ?? 0;
   if (myTurn() && !(before && before.turnId === S.me && before.phase === "play")) {
@@ -561,7 +561,7 @@ function render() {
 
 const langs = () => `<div class="langs" role="group" aria-label="${T.langLabel}">${Object.keys(LANGS).map((l) => `<button type="button" data-do="lang" data-lang="${l}" lang="${l}" aria-pressed="${T === LANGS[l]}">${LANG_NAMES[l]}</button>`).join("")}</div>`;
 
-const badge = (p) => (p.bot ? '<span class="rookie bot">🤖 Bot</span>' : p.look.rookie ? '<span class="rookie">Rookie</span>' : "");
+const badge = (p) => (p.bot ? `<span class="rookie bot">${icon("bot")} Bot</span>` : p.look.rookie ? '<span class="rookie">Rookie</span>' : "");
 const brand = () => `<h1 class="brand" aria-label="${NAME}"><span aria-hidden="true">${[..."GELEC"].map((ch) => `<b>${ch}</b>`).join("")}<b class="o"></b><b>5</b></span></h1>`;
 const logo = () => `<span class="logo" role="img" aria-label="${NAME}">${[...NAME].map((ch) => `<b aria-hidden="true">${ch}</b>`).join("")}</span>`;
 const purseBtn = () => `<button type="button" class="pursebtn" data-do="shop" aria-label="${T.openShop}. ${T.coins(stats.coins)}">${coin()}<b>${stats.coins}</b></button>`;
@@ -630,8 +630,8 @@ function renderProfile() {
   put("#parts", `<div class="seg tabs" role="group" aria-label="${T.tabMe}">${[["eu", T.partMe], ["roupa", T.gearTab], ["fundo", T.wallTab]].map(([k, t]) => `<button type="button" data-do="part" data-v="${k}" aria-pressed="${part === k}">${t}</button>`).join("")}</div>`);
   const mine = ITEMS.filter((item) => stats.owned.includes(item.id));
   if (part === "eu") {
-    if (!$("#part #nome")) { $("#part")._html = ""; put("#part", `<form id="form" data-kind="nome">${nameField()}</form><div id="avatars"></div><div id="rook"></div>`); }
-    put("#avatars", avatars()); put("#rook", rookieSwitch());
+    if (!$("#part #nome")) { $("#part")._html = ""; put("#part", `<form id="form" data-kind="nome">${nameField()}</form><div id="avatars"></div><div id="feats"></div><div id="rook"></div>`); }
+    put("#avatars", avatars()); put("#feats", stats.career ? careerFacts(stats.career) : ""); put("#rook", rookieSwitch());
   } else if (part === "roupa") put("#part", (mine.length ? `<div class="gear">${mine.map((item) => `<button type="button" data-do="equip" data-id="${item.id}" aria-pressed="${look.gear.includes(item.id)}">${jelly(item.c, 0, { gear: [item.id], label: "" })}<b>${item.name[lang()]}</b></button>`).join("")}</div>` : `<p class="hint">${T.noGear}</p>`) + shopBar());
   else put("#part", `<div class="walls" role="radiogroup" aria-label="${T.wallTitle}">${WALLS.filter((w) => !w.price || stats.owned.includes(w.id)).map((w) => `<button type="button" role="radio" class="wall w-${w.id}" data-do="wall" data-w="${w.id}" aria-checked="${look.wall === w.id}" aria-label="${w.name[lang()]}" title="${w.name[lang()]}"></button>`).join("")}<button type="button" class="wall more" data-do="shop" data-tab="wall" aria-label="${T.openShop}: ${T.wallTab}">${coin()}<b>+</b></button></div><p class="hint">${T.wallInfo}</p>`);
 }
@@ -673,17 +673,17 @@ function renderLobby() {
   put("#prize", shopBar()); put(".mypurse", purseBtn());
   const host = S.hostId === S.me, n = S.players.length;
   put("#calling", S.open ? T.openRoom : T.invite);
-  put("#inv", S.open ? `<p class="kindtag open">🌍 <b>${T.isPublic}</b> ${T.openInfo}</p>` : `<p class="kindtag">🔒 <b>${T.isPrivate}</b> ${T.privateInfo}</p>${invite()}<p class="hint">${T.scan}</p>`);
-  put("#count", T.inRoom(n));
-  put("#people", S.players.map((p) => `<li class="seat w-${p.look.wall}">${badge(p)}<span class="hero">${jelly(p.look.avatar, 0, { gear: p.look.gear, label: "", mood: p.online || p.bot ? "feliz" : "susto" })}</span><span class="who"><b>${esc(p.name)}</b><small>${p.id === S.me ? `${T.youTag} ` : ""}${p.bot ? `${T.levels[S.level]}. ${T.botReady}` : !p.online ? T.offline : p.away ? T.viewing : p.id === S.hostId ? T.madeRoom : T.ready}</small></span>
-    ${host && p.id !== S.me ? `<button class="icon kick" data-do="kick" data-id="${p.id}" aria-label="${T.removeWho(esc(p.name))}" title="${T.remove}">✕</button>` : ""}</li>`).join("") + `<li class="seat free" aria-hidden="true"><b>?</b><small>${T.freeSeat}</small></li>`.repeat(Math.max(0, 4 - n)));
+  put("#inv", S.open ? `<p class="kindtag open">${icon("globe")} <b>${T.isPublic}</b> ${T.openInfo}</p>` : `<p class="kindtag">${icon("lock")} <b>${T.isPrivate}</b> ${T.privateInfo}</p>${invite()}<p class="hint">${T.scan}</p>`);
+  put("#count", `${T.inRoom(n)}<small>${T.tapWho}</small>`);
+  put("#people", S.players.map((p) => `<li class="seat w-${p.look.wall}">${badge(p)}<button type="button" class="visit" data-do="visit" data-id="${p.id}" aria-label="${T.seeStats(esc(p.name))}"><span class="hero">${jelly(p.look.avatar, 0, { gear: p.look.gear, label: "", mood: p.online || p.bot ? "feliz" : "susto" })}</span><span class="who"><b>${esc(p.name)}</b><small>${p.id === S.me ? `${T.youTag} ` : ""}${p.bot ? `${T.levels[S.level]}. ${T.botReady}` : !p.online ? T.offline : p.away ? T.viewing : p.id === S.hostId ? T.madeRoom : T.ready}</small></span></button>
+    ${host && p.id !== S.me ? `<button class="icon kick" data-do="kick" data-id="${p.id}" aria-label="${T.removeWho(esc(p.name))}" title="${T.remove}">${icon("close")}</button>` : ""}</li>`).join("") + `<li class="seat free" aria-hidden="true"><b>?</b><small>${T.freeSeat}</small></li>`.repeat(Math.max(0, 4 - n)));
   const humans = S.players.filter((p) => !p.bot).length, slow = S.players.find((p) => p.away && p.online);
   put("#go", (host ? `<div class="bots"><b>${T.botsTitle}</b><div class="seg" role="group" aria-label="${T.botsTitle}">${[0, 2, 3, 4].map((k) => `<button data-do="bots" data-total="${k}" aria-pressed="${(S.fill > humans ? S.fill : 0) === k}" ${k && k <= humans ? "disabled" : ""}>${k ? T.botsTotal(k) : T.botsNone}</button>`).join("")}</div><small>${T.botsInfo}</small>${S.players.some((p) => p.bot) ? `<b>${T.level}</b><div class="seg" role="group" aria-label="${T.level}">${LEVELS.map((k) => `<button data-do="level" data-level="${k}" aria-pressed="${S.level === k}">${T.levels[k]}</button>`).join("")}</div><small>${T.levelInfo[S.level]}</small>` : ""}</div>` : "")
     + `<div class="bots"><b>${T.modeTitle}</b>${host ? `<div class="seg" role="group" aria-label="${T.modeTitle}">${["classic", "mixed", "rookie"].map((k) => `<button data-do="mode" data-mode="${k}" aria-pressed="${S.mode === k}">${T.modes[k]}</button>`).join("")}</div>` : ""}<small>${T.modeInfo[S.mode]}</small>${S.mode === "mixed" ? rookieSwitch() : ""}</div>`
     + (host || !who(S.hostId)?.online
       ? `<button class="btn big sun" data-do="start" ${n < 2 || slow ? "disabled" : ""}>${n < 2 ? T.waitMore : slow ? T.waitView(esc(slow.name)) : T.start}</button>`
       : `<p class="wait">${T.waitHost(name(S.hostId))}</p>`)
-    + `<button class="link clocks" data-do="settings">⏱ ${clockText()}</button>${strangers().length ? `<button class="link" data-do="people">⚑ ${T.people}</button>` : ""}`);
+    + `<button class="link clocks" data-do="settings">${icon("clock")} ${clockText()}</button>${strangers().length ? `<button class="link" data-do="people">${icon("flag")} ${T.people}</button>` : ""}`);
 }
 
 /**
@@ -895,7 +895,7 @@ function openGuess(i) {
     <div class="twelve">${Array.from({ length: 12 }, (_, k) => k * 5 + c + 1).map((v) => `<button class="cell c${c} ${markOf(v, n, auto)} ${n.box[i] === v ? "on" : ""}" data-do="setguess" data-i="${i}" data-v="${v}" aria-pressed="${n.box[i] === v}"><b>${v}</b><i>${"•".repeat(dotsOf(v))}</i></button>`).join("")}</div>
     <div class="row"><button class="btn small alt" data-do="setguess" data-i="${i}" data-v="0">${T.guessNone}</button><button class="link" data-do="close">${T.close}</button></div>`);
 }
-const options = (c, value, crossed, auto = () => false) => `<option value="0">?</option>${Array.from({ length: 12 }, (_, k) => k * 5 + c + 1).map((v) => `<option value="${v}" ${v === value ? "selected" : ""}>${v}${crossed.includes(v) || auto(v) ? " ✕" : ""}</option>`).join("")}`;
+const options = (c, value, crossed, auto = () => false) => `<option value="0">?</option>${Array.from({ length: 12 }, (_, k) => k * 5 + c + 1).map((v) => `<option value="${v}" ${v === value ? "selected" : ""}>${v}${crossed.includes(v) || auto(v) ? " ×" : ""}</option>`).join("")}`;
 
 /** O que fazer agora, sempre dentro da área do meio. */
 function renderCall() {
@@ -942,13 +942,12 @@ function openDeclare() {
     <p id="dwarn" class="no" role="alert"></p>
     <div class="row"><button class="btn" data-do="shout">${T.declare}</button><button class="link" data-do="close">${T.think}</button></div>`);
 }
-const rising = (box) => box.every((n, i) => !i || n > box[i - 1]);
-/** Os cinco palpites estão na tábua: oferece declarar. Nada acontece sem a pessoa confirmar aqui. */
+/** Os cinco palpites estão na tábua: oferece declarar. A regra da ordem é dita a todos; se a fila está fora de ordem, o jogo não avisa. */
 function openReady() {
-  const { box } = notes(), fits = rising(box);
-  open("pronto", `<h2>${fits ? T.readyTitle : T.readyOdd}</h2><div class="parade">${me().tiles.map((t, i) => jelly(t.c, box[i], { gear: me().look.gear })).join("")}</div>
-    <p>${fits ? T.readySay : T.growing}</p>
-    <div class="row">${fits ? `<button class="btn big sun" data-do="claim" disabled>${T.readyYes}</button>` : ""}<button class="btn ${fits ? "alt" : ""}" data-do="close">${T.readyNo}</button></div>`);
+  const { box } = notes();
+  open("pronto", `<h2>${T.readyTitle}</h2><div class="parade">${me().tiles.map((t, i) => jelly(t.c, box[i], { gear: me().look.gear })).join("")}</div>
+    <p>${T.readySay}</p>
+    <div class="row"><button class="btn big sun" data-do="claim" disabled>${T.readyYes}</button><button class="btn alt" data-do="close">${T.readyNo}</button></div>`);
   // O dedo ainda está em cima da tela: um toque duplo não pode declarar sem querer.
   setTimeout(() => { const yes = $("[data-do=claim]", dlg); if (yes) yes.disabled = false; }, 700);
 }
@@ -956,7 +955,6 @@ function submitGuess() {
   const nums = [...dlg.querySelectorAll("[data-guess]")].map((s) => Number(s.value));
   const warn = $("#dwarn");
   if (nums.some((n) => !n)) return void (warn.textContent = T.allFive);
-  if (nums.some((n, i) => i && n <= nums[i - 1])) return void (warn.textContent = T.growing);
   heldUp = false;
   dlg.close();
   send("declare", { nums });
@@ -1003,19 +1001,22 @@ function openRules() {
 }
 
 // ---------- tutorial ----------
+// Uma ideia, uma frase e um desenho por tela. Sem animação (modo calmo), cada desenho já aparece no estado final.
 let step = 0, offered = false;
-const TUT_ART = [
-  () => `<div class="demo flip"><div>${jelly(1)}</div><div>${jelly(1, 37)}</div></div>`,
-  () => `<div class="demo">${[0, 2, 0, 3].map((c, i) => jelly(c, 0, { cls: i === 2 ? "lively" : "" })).join("")}<b>→</b>${jelly(0, 31, { cls: "party" })}</div>`,
-  () => `<div class="demo">${jelly(2)}<span class="between">${jelly(2, 28, { mini: "dots" })}</span>${jelly(4)}<b class="gap"></b><span class="under">${jelly(3)}<svg class="pile" viewBox="0 0 52 66" aria-hidden="true">${verdict({ n: 19, same: true })}</svg></span></div>`,
-  () => `<div class="demo cells">${[3, 8, 13, 18, 23].map((v, i) => `<span class="cell c2 ${i === 2 ? "" : "x"}"><b>${v}</b><i>${"•".repeat(dotsOf(v))}</i></span>`).join("")}</div>`,
+const FIVE = [4, 16, 27, 43, 55], row5 = (nums, cls = "", opt = {}) => `<div class="fila ${cls}">${nums.map((n, i) => `<span style="--k:${i}">${jelly(colorOf(n), opt.face ? 0 : n, { label: "", cls: "still", ...opt })}</span>`).join("")}</div>`;
+const LESSONS = [
+  () => row5(FIVE, "pop5", { face: true, mood: "feliz" }),
+  () => `<div class="sides"><section><b class="whose">${T.you}</b>${row5(FIVE, "ask5", { face: true })}</section><section><b class="whose">${T.others}</b>${row5(FIVE)}</section></div>`,
+  () => `<div class="fila fit"><span class="mystery">${jelly(1, 0, { label: "", cls: "still", mood: "feliz" })}</span><span class="clue">${jelly(colorOf(33), 33, { label: "", cls: "still" })}${icon("check")}</span><span class="mystery">${jelly(2, 0, { label: "", cls: "still", mood: "feliz" })}</span></div>`,
+  () => `<div class="fila cut">${[3, 8, 13, 18, 23].map((v, i) => `<span class="cell c2 ${i === 2 ? "" : "x"}" style="--k:${i}"><b>${v}</b></span>`).join("")}</div>`,
+  () => row5(FIVE, "stairs"),
+  () => `<div class="oops"><div class="fila two"><span>${jelly(4, 55, { label: "", cls: "still" })}</span><span>${jelly(2, 43, { label: "", cls: "still" })}</span><i>${icon("miss")}</i></div><div class="goo">${jelly(0, 0, { label: "", cls: "still", mood: "susto" })}</div></div>`,
 ];
 function openTutorial() {
-  const [title, text] = T.tut[step], last = step === T.tut.length - 1;
-  open("tutorial", `<small class="steps">${T.stepOf(step + 1, T.tut.length)}</small>${TUT_ART[step]()}<h2>${title}</h2><p>${text}</p>
-    ${last && S?.phase !== "play" ? rookieSwitch() : ""}
-    <div class="row">${step ? `<button class="link" data-do="tutprev">${T.prev}</button>` : `<button class="link" data-do="close">${T.skipTut}</button>`}<span class="sp"></span><button class="btn" data-do="${last ? "close" : "tutnext"}">${last ? T.letsGo : T.next}</button></div>
-    <label class="check"><input type="checkbox" id="nomore" ${store.get("semtutorial") ? "checked" : ""}> ${T.dontShow}</label>`);
+  const last = step === LESSONS.length - 1;
+  open("tutorial", `<header class="learn"><span class="beads" role="img" aria-label="${T.stepOf(step + 1, LESSONS.length)}">${LESSONS.map((_, i) => `<u class="${i <= step ? "on" : ""}"></u>`).join("")}</span><button class="link" data-do="close">${last ? T.close : T.skipTut}</button></header>
+    <div class="lesson" aria-hidden="true">${LESSONS[step]()}</div><p class="lead" aria-live="polite"><span>${T.tut[step]}</span></p>
+    <div class="row">${step ? `<button class="btn alt" data-do="tutprev">${T.prev}</button>` : ""}<button class="btn big sun" data-do="${last ? "close" : "tutnext"}">${last ? T.letsGo : T.next}</button></div>`);
 }
 function offerTutorial() {
   if (offered || store.get("semtutorial") || dlg.open) return false;
@@ -1043,15 +1044,14 @@ function clockRows() {
     <p class="hint">${mine ? T.clocksWho : T.clocksHost}</p>${c.off ? "" : row("think", T.clockThinkLong) + row("turn", T.clockTurnLong) + row("clue", T.clockClueLong)}`;
 }
 /** Configurações em três abas, para nunca mostrar tudo de uma vez. */
-const VERSION = "1.2";
+const VERSION = "1.3";
 let setTab = "geral";
-const ICONS = { how: "💡", rules: "📖", ad: "🎬", lock: "🔒", bin: "🗑️" };
 const toggle = (key, on, title, info = "") => `<label class="opt line"><b>${title}${info ? `<small>${info}</small>` : ""}</b><input type="checkbox" role="switch" class="toggle" data-${key} ${on ? "checked" : ""}></label>`;
 const SETTINGS = {
   geral: () => `<div class="opt"><b>${T.langLabel}</b>${langs()}</div>${toggle("sound", !muted, T.sound)}
     <label class="opt"><b>${T.volume}</b><input type="range" min="0" max="100" step="5" value="${volume}" data-volume ${muted ? "disabled" : ""}></label>
-    <div class="menu"><button data-do="tutorial">${ICONS.how} ${T.how}</button><button data-do="rules">${ICONS.rules} ${T.rules}</button>${shell?.hasChoices?.() ? `<button data-do="adchoices">${ICONS.ad} ${T.adChoices}</button>` : ""}
-      <a href="privacidade.html#${lang()}" target="_blank" rel="noopener">${ICONS.lock} ${T.privacy}</a>${S ? "" : `<button data-do="erase">${ICONS.bin} ${T.erase}</button>`}</div>
+    <div class="menu"><button data-do="tutorial">${icon("bulb")} ${T.how}</button><button data-do="rules">${icon("book")} ${T.rules}</button>${shell?.hasChoices?.() ? `<button data-do="adchoices">${icon("film")} ${T.adChoices}</button>` : ""}
+      <a href="privacidade.html#${lang()}" target="_blank" rel="noopener">${icon("lock")} ${T.privacy}</a>${S ? "" : `<button data-do="erase">${icon("bin")} ${T.erase}</button>`}</div>
     <p class="hint version">${NAME} · ${T.version} ${VERSION}</p>`,
   jogo: () => `${toggle("tips", !store.get("semdicas"), T.tips, T.tipsInfo)}
     <div class="opt"><b>${T.desk}</b><div class="seg desks" role="group" aria-label="${T.desk}">${DESKS.map((k) => `<button data-do="desk" data-v="${k}" aria-pressed="${desk() === k}"><i class="mini ${k}" aria-hidden="true">${"<u></u>".repeat(5)}</i>${T.desks[k]}</button>`).join("")}</div></div>
@@ -1060,7 +1060,7 @@ const SETTINGS = {
 };
 function openSettings() {
   const at = dlg.open && dlg.dataset.kind === "ajustes" ? dlg.scrollTop : 0;
-  open("ajustes", `<header class="till"><h2>${T.settings}</h2><button class="icon" data-do="close" aria-label="${T.close}" title="${T.close}">✕</button></header>
+  open("ajustes", `<header class="till"><h2>${T.settings}</h2><button class="icon" data-do="close" aria-label="${T.close}" title="${T.close}">${icon("close")}</button></header>
     <div class="seg tabs" role="group" aria-label="${T.settings}">${Object.keys(SETTINGS).map((k) => `<button data-do="settab" data-v="${k}" aria-pressed="${setTab === k}">${T.setTabs[k]}</button>`).join("")}</div>${SETTINGS[setTab]()}`);
   dlg.scrollTop = at;
 }
@@ -1073,6 +1073,15 @@ async function eraseAll() {
   for (const key of KEPT) shell?.keep(key, "");
   try { for (const key of Object.keys(localStorage)) if (key.startsWith("gelecos:")) localStorage.removeItem(key); } catch { /* sem armazenamento */ }
   location.href = location.pathname;
+}
+
+// ---------- quem é quem ----------
+/** O histórico de quem está na sala. As moedas são particulares e nem chegam aqui. */
+function openVisit(id) {
+  const p = S?.phase === "lobby" && who(id);
+  if (!p) return;
+  open("visita", `<div class="banner w-${p.look.wall} ${GOODS.get(p.look.wall)?.bling ? "bling" : ""}"><span class="hero">${jelly(p.look.avatar, 0, { gear: p.look.gear, label: "", mood: "feliz" })}</span><span class="plate"><b>${esc(p.name)}</b><small>${id === S.me ? T.thatsYou : p.bot ? `Bot · ${T.levels[S.level]}` : T.rival}</small></span></div>
+    ${p.bot ? `<p class="versus">${icon("bot")} ${T.botStats}</p>` : p.career ? careerFacts(p.career) : `<p class="versus">${T.offline}</p>`}<div class="row">${closeBtn()}</div>`);
 }
 
 // ---------- convivência ----------
@@ -1115,7 +1124,7 @@ async function buy(id) {
     if (wanted) wanted.pass = store.get("passe");
     equip(id, true);
     sfx("buy"); voice(GOODS.get(id).c ?? look.avatar, "yes", 0.14, 0.35);
-    said = `🎉 ${T.bought(GOODS.get(id).name[lang()])}`;
+    said = `${T.bought(GOODS.get(id).name[lang()])}`;
   } catch (err) {
     sfx("poor");
     said = T.err[err.message] ?? T.noConn;
@@ -1210,6 +1219,7 @@ function toast(text) {
   toastTimer = setTimeout(() => { box.classList.remove("on"); }, 4200);
 }
 dlg.addEventListener("close", () => {
+  if (dlg.dataset.kind === "tutorial") store.set("semtutorial", true); // visto ou pulado: só volta se a pessoa pedir
   document.body.append($("#toast"), $("#corner"));
   if (heldUp && !dlg.open && S && myTurn() && S.step === "reveal" && S.called) { heldUp = false; DO.openturn(); }
 });
@@ -1268,6 +1278,7 @@ const DO = {
     start.close();
     app.inert = Boolean($("#wake:not([hidden]):not(.bye)"));
     if (code.length === 4 && store.get("nome") && !busy && !S) join(code);
+    else if (!S) offerTutorial();
   },
   tabto(d) {
     if (screen === "perfil" && !keepName()) return;
@@ -1283,11 +1294,11 @@ const DO = {
   joinroom(d) { if (!busy) join(d.code); },
   guess(d) { openGuess(Number(d.i)); },
   setguess(d) {
-    const n = notes(), full = n.box.every(Boolean), fine = full && rising(n.box);
+    const n = notes(), full = n.box.every(Boolean);
     n.box[Number(d.i)] = Number(d.v);
     dlg.close(); scribble(); saveNotes(n);
-    // Acabou de preencher o último, ou de consertar a ordem.
-    if (n.box.every(Boolean) && (!full || (!fine && rising(n.box))) && canPlay()) openReady();
+    if (!full && n.box.every(Boolean) && canPlay()) // acabou de preencher o último
+      openReady();
   },
   claim() { heldUp = false; const nums = notes().box; dlg.close(); send("declare", { nums }); },
   invite: () => open("convite", `<h2>${T.room(S.code)}</h2>${invite()}<p class="hint">${T.comeBack}</p>${closeBtn()}`),
@@ -1317,15 +1328,12 @@ const DO = {
   simple: () => { turn.drop(); toast(T.simpleNow); },
   simplemode() { simple.set(!simple.on); dlg.close(); toast(simple.on ? T.simpleNow : T.simpleGone); },
   peek: () => turn.close(),
-  stats: () => openEnd(),
+  stats: () => openEnd(), visit: (d) => openVisit(Number(d.id)),
   leave: () => S.phase === "over" ? exitRoom() : confirmBox(!["pick", "play"].includes(S.phase) ? T.leaveRoom : safe() ? T.leaveSafe : T.leaveGame, T.leave, () => {
     if (ws?.readyState === 1) send("leave"); else goHome();
   }),
   yes() { dlg.close(); confirmBox.action?.(); },
-  start() {
-    if (!offerTutorial()) return send("start");
-    dlg.addEventListener("close", () => { if (S?.phase === "lobby") send("start"); }, { once: true });
-  },
+  start: () => send("start"),
   bots: (d) => send("bots", { total: Number(d.total), level: store.get("nivel") ?? "facil" }),
   level(d) { store.set("nivel", d.level); send("bots", { total: S.fill, level: d.level }); },
   desk(d) { store.set("mesa", d.v); if (S) render(); openSettings(); },
@@ -1376,7 +1384,7 @@ const CLICK = {
   clock: "select", train: "start", start: "start", again: "start", create: "start", openturn: "start",
   tile: "select", tocmp: "select", mode: "select", bots: "select", level: "select", desk: "select", shoptab: "select", lang: "select",
   pos: "ask", cmp: "ask", shout: "ask", claim: "ask",
-  go: "start", tabto: "select", part: "select", settab: "select", code: "slide", erase: "slide", menu: "slide", settings: "slide", people: "slide", person: "slide", rules: "slide", shop: "slide", history: "slide", invite: "slide", guess: "slide", declare: "slide", openvote: "slide", votenow: "ask", tutorial: "slide", tutnext: "slide", tutprev: "slide", close: "slide", peek: "slide",
+  go: "start", tabto: "select", part: "select", settab: "select", code: "slide", erase: "slide", menu: "slide", settings: "slide", people: "slide", visit: "slide", person: "slide", rules: "slide", shop: "slide", history: "slide", invite: "slide", guess: "slide", declare: "slide", openvote: "slide", votenow: "ask", tutorial: "slide", tutnext: "slide", tutprev: "slide", close: "slide", peek: "slide",
   cross: null, autocross: null, setguess: null, buy: null, poor: null, equip: null, wall: null, avatar: null, mute: null, reveal: null,
 };
 function pickFromCrowd(c, one) {
@@ -1411,7 +1419,6 @@ document.addEventListener("change", (e) => {
   if ("simple" in e.target.dataset) { simple.set(e.target.checked); toast(simple.on ? T.simpleNow : T.simpleGone); }
   if ("clocks" in e.target.dataset) setClock({ off: !e.target.checked });
   if ("volume" in e.target.dataset) { store.set("volume", volume); voice(look.avatar, "yes", 0.14); }
-  if (e.target.id === "nomore") store.set("semtutorial", e.target.checked);
   if (box ?? guess) {
     const n = notes();
     n.box[Number(box ?? guess)] = Number(e.target.value);

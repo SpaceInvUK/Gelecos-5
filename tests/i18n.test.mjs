@@ -14,7 +14,8 @@ test("os quatro idiomas têm exatamente as mesmas frases", () => {
 
 test("todo texto usado na tela e todo erro do servidor têm tradução", async () => {
   const read = (f) => readFile(new URL(f, import.meta.url), "utf8");
-  const ui = (await read("../public/app.js")) + (await read("../public/jelly.js")) + (await read("../public/turn.js")) + (await read("../public/stats.js")) + (await read("../public/wheel.js")) + (await read("../public/shop.js")) + (await read("../public/wake.js"));
+  const ui = (await read("../public/app.js")) + (await read("../public/jelly.js")) + (await read("../public/turn.js")) + (await read("../public/stats.js")) + (await read("../public/wheel.js")) + (await read("../public/shop.js")) + (await read("../public/wake.js")) + (await read("../public/start.js"));
+  for (const [, key] of ui.matchAll(/\bT\.career\.(\w+)/g)) assert.ok(key in LANGS.en.career, key);
   for (const [, key] of ui.matchAll(/\bT\.(\w+)/g)) assert.ok(key in LANGS.en, key);
   const server = (await read("../lib/game.mjs")) + (await read("../lib/rooms.mjs")) + (await read("../lib/wallet.mjs"));
   const keys = [...server.matchAll(/(?:fail|coded|GameError)\("([^"]+)"/g)].map((m) => m[1]);
@@ -30,4 +31,13 @@ test("o idioma segue o aparelho, com inglês para os demais", () => {
   assert.equal(detect(["de-DE", "it-CH", "en"]), "it");
   assert.equal(detect(["ja"]), "en");
   assert.equal(detect(["constructor", undefined]), "en");
+});
+
+test("nenhum emoji na interface: só os desenhos do jogo", async () => {
+  const { readdir } = await import("node:fs/promises"), emoji = /[\p{Extended_Pictographic}\u2190-\u21ff\u2300-\u23ff\u25a0-\u27bf\u2b00-\u2bff\ufe0f\u{1f000}-\u{1faff}]/u;
+  for (const dir of ["../public/", "../lib/"]) for (const f of await readdir(new URL(dir, import.meta.url))) {
+    if (!/\.(m?js|html|css|svg|webmanifest)$/.test(f)) continue;
+    const at = (await readFile(new URL(dir + f, import.meta.url), "utf8")).split("\n").findIndex((line) => emoji.test(line));
+    assert.equal(at, -1, `${f}:${at + 1}`);
+  }
 });

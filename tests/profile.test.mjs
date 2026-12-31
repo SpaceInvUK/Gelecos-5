@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { deal } from "./deal.mjs";
-import { act, addPlayer, newRoom, viewFor } from "../lib/game.mjs";
+import { act, addPlayer, newRoom, settle, viewFor } from "../lib/game.mjs";
 import { readPass, signPass } from "../lib/pass.mjs";
-import { credit, empty, modern, purchase, video, videosLeft } from "../lib/wallet.mjs";
+import { career, credit, empty, modern, purchase, record, video, videosLeft } from "../lib/wallet.mjs";
 import { GOODS, ITEMS, WALLS, cleanLook, earned } from "../public/gear.js";
 import { candidates } from "../public/deduce.js";
 import { MOODS, dotsOf, jelly } from "../public/jelly.js";
@@ -158,4 +158,31 @@ test("apagar meus dados remove o perfil do servidor", async () => {
   assert.equal(store.profiles.map.size, 0);
   assert.equal((await rooms.shop({ profile })).coins, 0);
   rooms.stop?.();
+});
+
+test("histórico: sequência, vitória mais rápida, derretidas e vitórias contra gente; cabe no passe", () => {
+  let w = empty();
+  for (const m of [{ won: true, ms: 90_000, people: true }, { won: true, ms: 60_000 }, { won: false, melted: true, ms: 0 }, { won: true, ms: 0, people: true }]) w = record(w, m);
+  assert.deepEqual(w.past, [1, 2, 60_000, 1, 2]);
+  assert.deepEqual(readPass("p1", signPass("p1", w)), w);
+  assert.deepEqual(readPass("p1", signPass("p1", { ...w, ads: [5, 1] })), { ...w, ads: [5, 1] });
+  assert.ok(!("coins" in career({ ...w, coins: 99 })) && !("owned" in career(w)));
+});
+
+test("na sala todos veem o histórico, nunca as moedas; na partida ele não viaja", () => {
+  const room = newRoom("TEST", 0), a = addPlayer(room, "a", "Ana"), b = addPlayer(room, "b", "Bia"), all = { ...ctx, career: (id) => career({ ...empty(), wins: id, coins: 777 }) };
+  const seen = viewFor(room, b.id, all).players[0];
+  assert.equal(seen.career.wins, a.id);
+  assert.ok(!JSON.stringify(seen).includes("777"));
+  act(room, a.id, "start", {}, ctx);
+  assert.equal(viewFor(room, b.id, all).players[0].career, undefined);
+});
+
+test("cada partida entra uma vez no histórico; quem sai no meio perde a sequência", () => {
+  const room = newRoom("TEST", 0), [a, b, c] = ["a", "b", "c"].map((k) => addPlayer(room, k, k)), on = () => true, marks = [];
+  const go = (p, what, args) => { act(room, p.id, what, args, ctx); marks.push(...settle(room, on).filter((k) => k.mark).map((k) => [k.id, k.mark.won, k.mark.melted])); };
+  act(room, a.id, "start", {}, ctx); deal(room);
+  go(b, "leave", {}); go(c, "declare", { nums: [...c.tiles].reverse() });
+  assert.deepEqual([room.phase, marks], ["over", [[b.id, false, false], [a.id, true, false], [c.id, false, true]]]);
+  assert.deepEqual(settle(room, on), []);
 });
